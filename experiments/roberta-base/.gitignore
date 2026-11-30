@@ -1,0 +1,8 @@
+data/
+outputs/
+*.pt
+*.bin
+*.safetensors
+__pycache__/
+.pytest_cache/
+.venv/
