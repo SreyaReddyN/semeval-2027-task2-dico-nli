@@ -12,3 +12,10 @@ The commits in this curated repository were made when it was assembled, not on e
 ## Experimental design caveat
 
 The paired method groups previously included reversed rows as one item and synthesizes missing reversals. This shifts effective example sampling/class balance. Therefore comparisons between baseline and paired training conflate multiple changes. The `lambda=0` control is essential.
+
+## Reversal-aware combined loss, Experiment 2
+
+- Initial run: Weighted F1 0.790290093648, SoftCons 0.790613718412, HardCons 0.754512635379.
+- Reproducible rerun (saved checkpoint): Weighted F1 0.781081454920, SoftCons 0.808664259928, HardCons 0.750902527076.
+- Paired dataset: 1,283 matched reversals + 476 synthesized = 1,759 two-direction items.
+- Objective: mean CE in both directions plus `0.5 * JS` of reverse-aligned probability distributions.
