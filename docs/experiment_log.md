@@ -19,3 +19,8 @@ The paired method groups previously included reversed rows as one item and synth
 - Reproducible rerun (saved checkpoint): Weighted F1 0.781081454920, SoftCons 0.808664259928, HardCons 0.750902527076.
 - Paired dataset: 1,283 matched reversals + 476 synthesized = 1,759 two-direction items.
 - Objective: mean CE in both directions plus `0.5 * JS` of reverse-aligned probability distributions.
+
+## Bidirectional inference
+
+- Retrained baseline: F1 0.718947705806 → 0.715311630898; SoftCons 0.779783393502 → 0.909747292419; HardCons 0.700361010830 → 0.758122743682.
+- Paired CE + JS: F1 0.781081454920 → 0.794898910421; SoftCons 0.808664259928 → 0.888086642599; HardCons 0.750902527076 → 0.808664259928.
