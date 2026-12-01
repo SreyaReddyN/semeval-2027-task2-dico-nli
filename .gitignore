@@ -1,0 +1,26 @@
+# Private data and runtime artifacts
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+service-account*.json
+secrets.json
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.cache/
+.pytest_cache/
+outputs/
+checkpoints/
+models/
+best_model/
+*.safetensors
+*.pt
+*.pth
+*.bin
+*.ckpt
+*.zip
+*.pdf
+.DS_Store
