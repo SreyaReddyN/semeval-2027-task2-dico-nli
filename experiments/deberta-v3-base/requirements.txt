@@ -1,6 +1,8 @@
 # torch is preinstalled on Colab; do not pin it (that would trigger a multi-GB reinstall).
 # transformers is pinned to the version the earlier notebooks ran successfully with DeBERTa-v3 on Colab.
 transformers==4.57.1
+# transformers 4.x does not import with huggingface-hub 1.x
+huggingface-hub>=0.34,<1.0
 sentencepiece>=0.2
 protobuf>=4
 tqdm>=4
