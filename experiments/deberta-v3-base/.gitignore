@@ -1,0 +1,14 @@
+# official task repo (cloned automatically by the scripts)
+SemEval-2027-Task-2-DiCo-NLI/
+# model weights and caches: never commit
+_cache/
+**/model/
+*.safetensors
+*.bin
+*.pt
+*.pth
+# smoke-test runs
+runs/_smoke_*/
+__pycache__/
+.DS_Store
+.ipynb_checkpoints/
