@@ -1,0 +1,85 @@
+=== START ce seed 42 2026-12-04 22:31:32
+EPOCH 1 ce_lam0_seed42 F1=0.815449 F1_bidir=0.813891 lambda_end=0.0000 js=0.00850 (159s)
+EPOCH 2 ce_lam0_seed42 F1=0.831681 F1_bidir=0.835996 lambda_end=0.0000 js=0.00571 (158s)
+EPOCH 3 ce_lam0_seed42 F1=0.828290 F1_bidir=0.821977 lambda_end=0.0000 js=0.00492 (158s)
+EPOCH 4 ce_lam0_seed42 F1=0.822447 F1_bidir=0.812187 lambda_end=0.0000 js=0.00395 (159s)
+EPOCH 5 ce_lam0_seed42 F1=0.820000 F1_bidir=0.822882 lambda_end=0.0000 js=0.00253 (158s)
+EPOCH 6 ce_lam0_seed42 F1=0.823952 F1_bidir=0.821340 lambda_end=0.0000 js=0.00285 (159s)
+RESULT {"run": "ce_lam0_seed42", "objective": "ce", "seed": 42, "lambda_end": 0.0, "best_epoch": 2, "single_weighted_f1": 0.8316805755810781, "single_soft_cons": 0.8772563176895307, "single_hard_cons": 0.8194945848375451, "bidirectional_weighted_f1": 0.8359958753025469, "bidirectional_soft_cons": 0.9205776173285198, "bidirectional_hard_cons": 0.851985559566787}
+=== END ce seed 42 rc=0 2026-12-04 22:47:53
+=== START ce_js seed 42 2026-12-04 22:47:53
+EPOCH 1 ce_js_lam0.5_seed42 F1=0.815449 F1_bidir=0.813891 lambda_end=0.1664 js=0.00850 (160s)
+EPOCH 2 ce_js_lam0.5_seed42 F1=0.834516 F1_bidir=0.838696 lambda_end=0.2331 js=0.00569 (160s)
+EPOCH 3 ce_js_lam0.5_seed42 F1=0.828043 F1_bidir=0.821977 lambda_end=0.2998 js=0.00510 (161s)
+EPOCH 4 ce_js_lam0.5_seed42 F1=0.825390 F1_bidir=0.817666 lambda_end=0.3666 js=0.00401 (160s)
+EPOCH 5 ce_js_lam0.5_seed42 F1=0.824013 F1_bidir=0.822882 lambda_end=0.4333 js=0.00234 (159s)
+EPOCH 6 ce_js_lam0.5_seed42 F1=0.825313 F1_bidir=0.821340 lambda_end=0.5000 js=0.00263 (160s)
+RESULT {"run": "ce_js_lam0.5_seed42", "objective": "ce_js", "seed": 42, "lambda_end": 0.5, "best_epoch": 2, "single_weighted_f1": 0.8345162540391146, "single_soft_cons": 0.8772563176895307, "single_hard_cons": 0.8231046931407943, "bidirectional_weighted_f1": 0.8386964007769551, "bidirectional_soft_cons": 0.924187725631769, "bidirectional_hard_cons": 0.855595667870036}
+=== END ce_js seed 42 rc=0 2026-12-04 23:04:12
+=== START ce seed 43 2026-12-04 23:04:12
+EPOCH 1 ce_lam0_seed43 F1=0.818624 F1_bidir=0.813350 lambda_end=0.0000 js=0.00991 (159s)
+EPOCH 2 ce_lam0_seed43 F1=0.834569 F1_bidir=0.828578 lambda_end=0.0000 js=0.00612 (161s)
+EPOCH 3 ce_lam0_seed43 F1=0.818281 F1_bidir=0.809388 lambda_end=0.0000 js=0.00645 (160s)
+EPOCH 4 ce_lam0_seed43 F1=0.828601 F1_bidir=0.825310 lambda_end=0.0000 js=0.00421 (158s)
+EPOCH 5 ce_lam0_seed43 F1=0.818336 F1_bidir=0.819246 lambda_end=0.0000 js=0.00237 (158s)
+EPOCH 6 ce_lam0_seed43 F1=0.826963 F1_bidir=0.823435 lambda_end=0.0000 js=0.00196 (160s)
+RESULT {"run": "ce_lam0_seed43", "objective": "ce", "seed": 43, "lambda_end": 0.0, "best_epoch": 2, "single_weighted_f1": 0.8345694358821008, "single_soft_cons": 0.8880866425992779, "single_hard_cons": 0.8303249097472925, "bidirectional_weighted_f1": 0.8285784057653698, "bidirectional_soft_cons": 0.9169675090252708, "bidirectional_hard_cons": 0.8411552346570397}
+=== END ce seed 43 rc=0 2026-12-04 23:20:27
+=== START ce_js seed 43 2026-12-04 23:20:27
+EPOCH 1 ce_js_lam0.5_seed43 F1=0.818624 F1_bidir=0.810310 lambda_end=0.1664 js=0.00987 (161s)
+EPOCH 2 ce_js_lam0.5_seed43 F1=0.834569 F1_bidir=0.828578 lambda_end=0.2331 js=0.00616 (159s)
+EPOCH 3 ce_js_lam0.5_seed43 F1=0.818281 F1_bidir=0.807945 lambda_end=0.2998 js=0.00649 (157s)
+EPOCH 4 ce_js_lam0.5_seed43 F1=0.825926 F1_bidir=0.826854 lambda_end=0.3666 js=0.00431 (157s)
+EPOCH 5 ce_js_lam0.5_seed43 F1=0.816806 F1_bidir=0.821982 lambda_end=0.4333 js=0.00242 (158s)
+EPOCH 6 ce_js_lam0.5_seed43 F1=0.828748 F1_bidir=0.823435 lambda_end=0.5000 js=0.00197 (158s)
+RESULT {"run": "ce_js_lam0.5_seed43", "objective": "ce_js", "seed": 43, "lambda_end": 0.5, "best_epoch": 2, "single_weighted_f1": 0.8345694358821008, "single_soft_cons": 0.8880866425992779, "single_hard_cons": 0.8303249097472925, "bidirectional_weighted_f1": 0.8285784057653698, "bidirectional_soft_cons": 0.9169675090252708, "bidirectional_hard_cons": 0.8411552346570397}
+=== END ce_js seed 43 rc=0 2026-12-04 23:36:37
+=== START ce seed 44 2026-12-04 23:36:37
+EPOCH 1 ce_lam0_seed44 F1=0.817877 F1_bidir=0.814883 lambda_end=0.0000 js=0.00779 (157s)
+EPOCH 2 ce_lam0_seed44 F1=0.821337 F1_bidir=0.817041 lambda_end=0.0000 js=0.00697 (160s)
+EPOCH 3 ce_lam0_seed44 F1=0.827698 F1_bidir=0.821959 lambda_end=0.0000 js=0.00385 (159s)
+EPOCH 4 ce_lam0_seed44 F1=0.824611 F1_bidir=0.822517 lambda_end=0.0000 js=0.00256 (157s)
+EPOCH 5 ce_lam0_seed44 F1=0.822883 F1_bidir=0.818399 lambda_end=0.0000 js=0.00268 (156s)
+EPOCH 6 ce_lam0_seed44 F1=0.824457 F1_bidir=0.819673 lambda_end=0.0000 js=0.00252 (156s)
+RESULT {"run": "ce_lam0_seed44", "objective": "ce", "seed": 44, "lambda_end": 0.0, "best_epoch": 3, "single_weighted_f1": 0.8276978014285885, "single_soft_cons": 0.8664259927797834, "single_hard_cons": 0.8086642599277978, "bidirectional_weighted_f1": 0.8219585317100703, "bidirectional_soft_cons": 0.8916967509025271, "bidirectional_hard_cons": 0.8231046931407943}
+=== END ce seed 44 rc=0 2026-12-04 23:52:46
+=== START ce_js seed 44 2026-12-04 23:52:46
+EPOCH 1 ce_js_lam0.5_seed44 F1=0.819338 F1_bidir=0.814883 lambda_end=0.1664 js=0.00777 (160s)
+EPOCH 2 ce_js_lam0.5_seed44 F1=0.822693 F1_bidir=0.817041 lambda_end=0.2331 js=0.00705 (160s)
+EPOCH 3 ce_js_lam0.5_seed44 F1=0.827698 F1_bidir=0.824697 lambda_end=0.2998 js=0.00380 (161s)
+EPOCH 4 ce_js_lam0.5_seed44 F1=0.824572 F1_bidir=0.819762 lambda_end=0.3666 js=0.00257 (161s)
+EPOCH 5 ce_js_lam0.5_seed44 F1=0.824506 F1_bidir=0.821128 lambda_end=0.4333 js=0.00298 (161s)
+EPOCH 6 ce_js_lam0.5_seed44 F1=0.823160 F1_bidir=0.819673 lambda_end=0.5000 js=0.00252 (161s)
+RESULT {"run": "ce_js_lam0.5_seed44", "objective": "ce_js", "seed": 44, "lambda_end": 0.5, "best_epoch": 3, "single_weighted_f1": 0.8276978014285885, "single_soft_cons": 0.8664259927797834, "single_hard_cons": 0.8086642599277978, "bidirectional_weighted_f1": 0.8246974751777587, "bidirectional_soft_cons": 0.8953068592057761, "bidirectional_hard_cons": 0.8267148014440433}
+=== END ce_js seed 44 rc=0 2026-12-05 00:09:14
+                run  best_epoch  single_weighted_f1  single_soft_cons  single_hard_cons  bidirectional_weighted_f1  bidirectional_soft_cons  bidirectional_hard_cons
+ce_js_lam0.5_seed42           2              0.8345            0.8773            0.8231                     0.8387                   0.9242                   0.8556
+ce_js_lam0.5_seed43           2              0.8346            0.8881            0.8303                     0.8286                   0.9170                   0.8412
+ce_js_lam0.5_seed44           3              0.8277            0.8664            0.8087                     0.8247                   0.8953                   0.8267
+     ce_lam0_seed42           2              0.8317            0.8773            0.8195                     0.8360                   0.9206                   0.8520
+     ce_lam0_seed43           2              0.8346            0.8881            0.8303                     0.8286                   0.9170                   0.8412
+     ce_lam0_seed44           3              0.8277            0.8664            0.8087                     0.8220                   0.8917                   0.8231
+
+ce (lambda_end=0.0), n=3
+  single_weighted_f1           0.8313 ± 0.0035
+  single_soft_cons             0.8773 ± 0.0108
+  single_hard_cons             0.8195 ± 0.0108
+  bidirectional_weighted_f1    0.8288 ± 0.0070
+  bidirectional_soft_cons      0.9097 ± 0.0157
+  bidirectional_hard_cons      0.8387 ± 0.0146
+
+ce_js (lambda_end=0.5), n=3
+  single_weighted_f1           0.8323 ± 0.0040
+  single_soft_cons             0.8773 ± 0.0108
+  single_hard_cons             0.8207 ± 0.0110
+  bidirectional_weighted_f1    0.8307 ± 0.0072
+  bidirectional_soft_cons      0.9122 ± 0.0150
+  bidirectional_hard_cons      0.8412 ± 0.0144
+
+Paired CE+JS minus CE over seeds [42, 43, 44]:
+  single_weighted_f1           +0.0009 ± 0.0016  per-seed [0.0028, 0.0, 0.0]
+  single_soft_cons             +0.0000 ± 0.0000  per-seed [0.0, 0.0, 0.0]
+  single_hard_cons             +0.0012 ± 0.0021  per-seed [0.0036, 0.0, 0.0]
+  bidirectional_weighted_f1    +0.0018 ± 0.0016  per-seed [0.0027, 0.0, 0.0027]
+  bidirectional_soft_cons      +0.0024 ± 0.0021  per-seed [0.0036, 0.0, 0.0036]
+  bidirectional_hard_cons      +0.0024 ± 0.0021  per-seed [0.0036, 0.0, 0.0036]

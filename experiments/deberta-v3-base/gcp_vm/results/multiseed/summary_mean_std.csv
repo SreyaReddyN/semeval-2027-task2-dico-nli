@@ -1,0 +1,5 @@
+,,single_weighted_f1,single_weighted_f1,single_weighted_f1,single_soft_cons,single_soft_cons,single_soft_cons,single_hard_cons,single_hard_cons,single_hard_cons,bidirectional_weighted_f1,bidirectional_weighted_f1,bidirectional_weighted_f1,bidirectional_soft_cons,bidirectional_soft_cons,bidirectional_soft_cons,bidirectional_hard_cons,bidirectional_hard_cons,bidirectional_hard_cons
+,,mean,std,count,mean,std,count,mean,std,count,mean,std,count,mean,std,count,mean,std,count
+objective,lambda_end,,,,,,,,,,,,,,,,,,
+ce,0.0,0.8313159376305892,0.003450298630825545,3,0.8772563176895307,0.010830324909747294,3,0.8194945848375451,0.010830324909747335,3,0.8288442709259957,0.0070224473651311434,3,0.9097472924187726,0.015736097269099848,3,0.8387484957882071,0.01459007900479199,3
+ce_js,0.5,0.8322611637832679,0.003952077183227135,3,0.8772563176895307,0.010830324909747294,3,0.8206979542719615,0.011029063044418414,3,0.8306574272400278,0.007227325037801052,3,0.9121540312876052,0.015030079418528056,3,0.8411552346570397,0.014440433212996373,3
