@@ -1,0 +1,20 @@
+{
+  "objective": "ce",
+  "seed": 44,
+  "lambda_start": 0.0,
+  "lambda_end": 0.0,
+  "epochs": 6,
+  "patience": "none (full schedule)",
+  "lr": 5e-06,
+  "pair_batch": 2,
+  "accum": 4,
+  "weight_decay": 0.01,
+  "warmup_fraction": 0.06,
+  "max_length": 128,
+  "select_metric": "weighted_f1 (single-direction dev)",
+  "stage1_checkpoint": "/home/srna6854_colorado_edu/dico_runs/DeBERTaV3Base_TwoStage_DiCoNLI/stage1_ce_only/best_model",
+  "stage1_md5": "2a70d65434e6f84a906716575de740f3",
+  "torch": "2.9.1+cu129",
+  "gpu": "NVIDIA L4",
+  "started": "2026-12-04 23:36:44"
+}

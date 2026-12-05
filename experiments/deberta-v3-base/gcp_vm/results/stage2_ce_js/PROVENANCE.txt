@@ -1,0 +1,5 @@
+Stage 2 CE+JS (VM, NVIDIA L4), trained 2026-12-04 ~00:45 from VM stage1_ce_only/best_model (md5 2a70d654...).
+Training ran only 3 of 6 epochs (lambda reached ~0.27); best epoch 2, dev weighted F1 0.8345.
+best_model/model.safetensors md5 852527acb8cda1ca79877997a7370df5
+Official scores computed 2026-12-04 post hoc with the notebook's predict_model/official_score code
+(same inference as stage2_ce_only_control). Directly comparable to stage2_ce_only_control (same start checkpoint).

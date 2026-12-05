@@ -1,0 +1,17 @@
+CE-only Stage 2 control: trained on GCP VM (NVIDIA L4), 2026-12-04.
+Notebook: SemEval_2027_DeBERTa_v3_Base_CE_Control_Fixed_Checkpoint_GCP.ipynb (executed copy: ..._GCP_LIVE_RUN.ipynb)
+
+IMPORTANT: started from the VM's Stage 1 checkpoint, NOT the Colab Stage 1 in this Drive folder.
+  VM Stage 1:    best epoch 7, dev weighted F1 0.8375, model.safetensors md5 2a70d65434e6f84a906716575de740f3
+  Colab Stage 1 (stage1_ce_only/ here): best epoch 3, dev weighted F1 0.8185, md5 14e4a94a00370092e8718941949f1df3
+So this control is not directly comparable to stage2_ce_js/ in this folder (which came from the Colab Stage 1).
+
+Result: early stopped after epoch 5; best epoch 2.
+  single-direction weighted F1 0.8317, SoftCons 0.8773, HardCons 0.8195
+  bidirectional    weighted F1 0.8360, SoftCons 0.9206, HardCons 0.8520
+best_model/model.safetensors sha256 f38524ef298d0263540e8ec20a33fb1d05fa389179b6da1bff45c51f75c1f218
+
+Previous (Colab) control with the 0-byte model.safetensors was moved to ../stage2_ce_only_control_colab_old/
+
+Note (repository copy): the paragraph above refers to the Google Drive folder. In this repository,
+../stage2_ce_js/ is the VM CE+JS run, which started from the same VM Stage 1, so it IS directly comparable.

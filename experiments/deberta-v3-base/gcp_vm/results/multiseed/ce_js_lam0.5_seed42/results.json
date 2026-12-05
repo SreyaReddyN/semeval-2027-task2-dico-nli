@@ -1,0 +1,13 @@
+{
+  "run": "ce_js_lam0.5_seed42",
+  "objective": "ce_js",
+  "seed": 42,
+  "lambda_end": 0.5,
+  "best_epoch": 2,
+  "single_weighted_f1": 0.8345162540391146,
+  "single_soft_cons": 0.8772563176895307,
+  "single_hard_cons": 0.8231046931407943,
+  "bidirectional_weighted_f1": 0.8386964007769551,
+  "bidirectional_soft_cons": 0.924187725631769,
+  "bidirectional_hard_cons": 0.855595667870036
+}

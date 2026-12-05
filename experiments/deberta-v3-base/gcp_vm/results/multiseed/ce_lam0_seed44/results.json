@@ -1,0 +1,13 @@
+{
+  "run": "ce_lam0_seed44",
+  "objective": "ce",
+  "seed": 44,
+  "lambda_end": 0.0,
+  "best_epoch": 3,
+  "single_weighted_f1": 0.8276978014285885,
+  "single_soft_cons": 0.8664259927797834,
+  "single_hard_cons": 0.8086642599277978,
+  "bidirectional_weighted_f1": 0.8219585317100703,
+  "bidirectional_soft_cons": 0.8916967509025271,
+  "bidirectional_hard_cons": 0.8231046931407943
+}
