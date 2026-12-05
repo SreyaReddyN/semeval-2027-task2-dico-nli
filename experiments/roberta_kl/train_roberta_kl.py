@@ -1,12 +1,14 @@
 """DiCo-NLI RoBERTa-base: paired CE with optional symmetric-KL regularization.
 
-This is a NEW experiment; it leaves train_dico_nli_roberta.py unchanged.
-Run from experiments/roberta-base (metrics.py must be alongside this file).
+Run from experiments/roberta_kl. Default supervision reproduces the paired CE objective.
 """
 import argparse
+import hashlib
+import tempfile
 import json
 import math
 import random
+import subprocess
 from contextlib import nullcontext
 from pathlib import Path
 
@@ -20,6 +22,8 @@ from tqdm.auto import tqdm
 
 from metrics import LABELS, L2I, I2L, REV, score_predictions
 
+from official_outputs import DETAIL_COLUMNS, dump_json, report_tables, score_official, write_predictions
+
 MODEL = 'FacebookAI/roberta-base'
 
 
@@ -32,11 +36,12 @@ def seed_everything(seed):
 
 
 def load_data(path, name):
-    df = pd.read_csv(path)
+    df = pd.read_csv(path, dtype={'instance_id': str, 'pair_id': str})
     needed = {'instance_id', 'pair_id', 'text1', 'text2', 'label'}
     if not needed.issubset(df.columns):
         raise ValueError(f'{name}: missing {sorted(needed - set(df.columns))}')
-    if df[list(needed)].isna().any().any() or df.instance_id.duplicated().any():
+    if (df.empty or df[list(needed)].isna().any().any() or df.instance_id.duplicated().any()
+            or any(df[key].astype(str).str.strip().eq('').any() for key in needed)):
         raise ValueError(f'{name}: missing fields or duplicate instance_id')
     if not set(df['label']).issubset(L2I):
         raise ValueError(f'{name}: invalid labels')
@@ -116,36 +121,40 @@ def symmetric_kl(logits_a, logits_b_aligned):
     log_p = F.log_softmax(logits_a.float(), dim=-1)
     log_q = F.log_softmax(logits_b_aligned.float(), dim=-1)
     return 0.5 * (
-        F.kl_div(log_p, log_q.exp(), reduction='batchmean')
-        + F.kl_div(log_q, log_p.exp(), reduction='batchmean')
+        F.kl_div(log_p, log_q, reduction='batchmean', log_target=True)
+        + F.kl_div(log_q, log_p, reduction='batchmean', log_target=True)
     )
+
+
+def pair_average(primary, reverse, indices):
+    if reverse is not None:
+        indices = indices.to(primary.device)
+        primary = primary.index_copy(0, indices, (primary[indices] + reverse) / 2)
+    return primary.mean()
+
+
+def paired_consistency(logits_a, logits_b, indices, weight, kind):
+    if logits_b is None or weight == 0:
+        return logits_a.new_zeros((), dtype=torch.float32)
+    original = logits_a[indices.to(logits_a.device)].float()
+    aligned = logits_b.float()[:, REV]
+    if kind == 'kl':
+        return symmetric_kl(original, aligned)
+    if kind == 'mse':
+        return F.mse_loss(original.softmax(-1), aligned.softmax(-1))
+    raise ValueError('Unknown consistency loss')
 
 
 def calculate_loss(logits_a, logits_b, labels_a, labels_b, pos_indices,
                    class_weights, kl_weight, consistency_kind='kl'):
-    """Classification CE averaged per pair; negatives receive one CE contribution.
-
-    Paired examples: 0.5*(CE(original)+CE(reverse)).
-    Singleton NEGATIVE_OTHER: CE(original). Weighted mean over pair units.
-    """
-    labels_a = labels_a.to(logits_a.device)
-    pos_indices = pos_indices.to(logits_a.device)
-    ce_a = F.cross_entropy(logits_a.float(), labels_a, weight=class_weights, reduction='none')
-    ce_per_pair = ce_a.clone()
-    consistency = logits_a.new_zeros((), dtype=torch.float32)
-    if logits_b is not None:
-        labels_b = labels_b.to(logits_a.device)
-        ce_b = F.cross_entropy(logits_b.float(), labels_b, weight=class_weights, reduction='none')
-        ce_per_pair = ce_per_pair.index_copy(0, pos_indices, (ce_a[pos_indices] + ce_b) / 2)
-        if kl_weight > 0:
-            aligned = logits_b.float()[:, REV]
-            if consistency_kind == 'kl':
-                consistency = symmetric_kl(logits_a[pos_indices], aligned)
-            elif consistency_kind == 'mse':
-                consistency = F.mse_loss(logits_a[pos_indices].float().softmax(-1), aligned.softmax(-1))
-            else:
-                raise ValueError('Unknown consistency loss')
-    cls = ce_per_pair.mean()
+    """Average reversible directions within each source pair and retain singletons."""
+    primary = F.cross_entropy(logits_a.float(), labels_a.to(logits_a.device),
+                              weight=class_weights, reduction='none')
+    reverse = (F.cross_entropy(logits_b.float(), labels_b.to(logits_a.device),
+                              weight=class_weights, reduction='none')
+               if logits_b is not None else None)
+    cls = pair_average(primary, reverse, pos_indices)
+    consistency = paired_consistency(logits_a, logits_b, pos_indices, kl_weight, consistency_kind)
     return cls + kl_weight * consistency, cls, consistency
 
 
@@ -154,7 +163,7 @@ def amp_context(device):
 
 
 @torch.no_grad()
-def evaluate(model, df, tok, device, batch_size, max_length):
+def evaluate(model, df, tok, device, batch_size, max_length, organizer=None, reference=None):
     from transformers import DataCollatorWithPadding
     loader = DataLoader(OrderedItems(df, tok, max_length), batch_size=batch_size,
                         collate_fn=DataCollatorWithPadding(tok))
@@ -163,7 +172,7 @@ def evaluate(model, df, tok, device, batch_size, max_length):
     for batch in loader:
         x = {k: v.to(device) for k, v in batch.items()}
         with amp_context(device):
-            logits = model(**x).logits.float()
+            logits = model(**{key: value for key, value in x.items() if key != 'labels'}).logits.float()
         probs = logits.softmax(-1)
         ids.extend(probs.argmax(-1).cpu().tolist())
         probs_all.extend(probs.cpu().tolist())
@@ -171,6 +180,12 @@ def evaluate(model, df, tok, device, batch_size, max_length):
     preds = pd.DataFrame({'instance_id': df.instance_id.tolist(),
                           'label': [I2L[i] for i in ids]})
     scores, errors = score_predictions(df, preds)
+    if organizer:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'predictions.csv'
+            preds.to_csv(path, index=False)
+            scores, official = score_official(organizer, reference, path)
+        errors = official['consistency']['pair_errors']
     scores['dev_loss'] = loss_total / len(df)
     detailed = preds.rename(columns={'label': 'predicted_label'}).copy()
     array = np.asarray(probs_all)
@@ -184,7 +199,13 @@ def args_for_resume(args):
     keys = ('model', 'train_csv', 'dev_csv', 'max_length', 'batch_size', 'grad_accum',
             'learning_rate', 'weight_decay', 'warmup_ratio', 'kl_weight', 'negative_weight',
             'classifier_dropout', 'seed', 'epochs', 'max_train_batches', 'consistency_kind')
-    return {k: str(getattr(args, k)) for k in keys}
+    config = {k: str(getattr(args, k)) for k in keys}
+    options = {'classifier_type': 'standard', 'hierarchical_weight': 1., 'focal_gamma': 0.,
+               'label_smoothing': 0., 'organizer': None, 'dev_reference': None,
+               'exclude_overlaps': False}
+    config.update({key: str(value) for key, default in options.items()
+                   if (value := getattr(args, key, default)) != default})
+    return config
 
 
 def save_state(out, model, optimizer, scheduler, scaler, args, epoch, best_epoch,
@@ -207,10 +228,11 @@ def save_state(out, model, optimizer, scheduler, scaler, args, epoch, best_epoch
 
 
 def train(args, train_df, dev_df, device):
-    from transformers import (AutoConfig, AutoModelForSequenceClassification,
+    from transformers import (AutoConfig,
                               AutoTokenizer, get_linear_schedule_with_warmup)
+    from negative_objectives import item_objective, load_classifier
     out = args.output_dir
-    if not args.resume and (out / 'last_checkpoint/state.pt').exists():
+    if not args.resume and out.exists() and any(out.iterdir()):
         raise FileExistsError(f'Results already exist at {out}. Use --resume or new --output-dir.')
     out.mkdir(parents=True, exist_ok=True)
     tok = AutoTokenizer.from_pretrained(args.model, use_fast=True)
@@ -226,7 +248,9 @@ def train(args, train_df, dev_df, device):
     config = AutoConfig.from_pretrained(args.model, num_labels=4,
                                          id2label=I2L, label2id=L2I)
     config.classifier_dropout = args.classifier_dropout
-    model = AutoModelForSequenceClassification.from_pretrained(
+    config.dico_classifier_type = args.classifier_type
+    config.dico_max_length = args.max_length
+    model = load_classifier(
         args.model, config=config, ignore_mismatched_sizes=True).to(device)
     if args.gradient_checkpointing:
         model.gradient_checkpointing_enable(
@@ -235,6 +259,12 @@ def train(args, train_df, dev_df, device):
                                    weight_decay=args.weight_decay)
     scheduler = get_linear_schedule_with_warmup(optimizer, warmup_steps, total_steps)
     scaler = torch.amp.GradScaler('cuda', enabled=device.type == 'cuda')
+    fingerprints = {str(path): hashlib.sha256(path.read_bytes()).hexdigest()
+                    for path in (args.train_csv, args.dev_csv, args.dev_reference) if path}
+    config_path = out / 'training_config.json'
+    if args.resume and config_path.exists():
+        if json.loads(config_path.read_text())['sha256'] != fingerprints:
+            raise ValueError('Input contents changed since the recorded training run')
     weights = torch.tensor([1., 1., 1., args.negative_weight], device=device)
     start, best_f1, best_epoch, stale, history = 1, float('-inf'), 0, 0, []
     if args.resume:
@@ -258,6 +288,15 @@ def train(args, train_df, dev_df, device):
             state['stale'], state['history'])
         print(f'Resuming from epoch {start}; current best epoch {best_epoch}')
 
+    root = Path(__file__).resolve().parents[2]
+    marker = root / 'SOURCE_REVISION'
+    git = subprocess.run(['git', '-C', str(root), 'rev-parse', 'HEAD'],
+                         capture_output=True, text=True)
+    revision = marker.read_text().strip() if marker.is_file() else git.stdout.strip() or None
+    dump_json(config_path, {'arguments': vars(args), 'sha256': fingerprints, 'revision': revision,
+                            'selection': 'weighted_f1 with min_delta; ties keep earlier epoch',
+                            'evaluation': 'organizer' if args.organizer else 'legacy local scorer'})
+
     for epoch in range(start, args.epochs + 1):
         gen = torch.Generator().manual_seed(args.seed + epoch)
         loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=True,
@@ -273,11 +312,23 @@ def train(args, train_df, dev_df, device):
             xa = {k: v.to(device) for k, v in batch['a'].items()}
             xb = {k: v.to(device) for k, v in batch['b'].items()} if batch['b'] is not None else None
             with amp_context(device):
-                logit_a = model(**xa).logits
-                logit_b = model(**xb).logits if xb is not None else None
-                loss, cls, cons = calculate_loss(
-                    logit_a, logit_b, batch['ya'], batch['yb'], batch['pos_indices'],
-                    weights, args.kl_weight, args.consistency_kind)
+                output_a = model(**xa)
+                output_b = model(**xb) if xb is not None else None
+                logit_b = output_b.logits if output_b is not None else None
+                if args.classifier_type == 'hierarchical' or args.focal_gamma or args.label_smoothing:
+                    options = (weights, args.focal_gamma, args.label_smoothing,
+                               args.hierarchical_weight)
+                    primary = item_objective(output_a, batch['ya'], *options)
+                    reverse = (item_objective(output_b, batch['yb'], *options)
+                               if output_b is not None else None)
+                    cls = pair_average(primary, reverse, batch['pos_indices'])
+                    cons = paired_consistency(output_a.logits, logit_b, batch['pos_indices'],
+                                              args.kl_weight, args.consistency_kind)
+                    loss = cls + args.kl_weight * cons
+                else:
+                    loss, cls, cons = calculate_loss(
+                        output_a.logits, logit_b, batch['ya'], batch['yb'], batch['pos_indices'],
+                        weights, args.kl_weight, args.consistency_kind)
             if not torch.isfinite(loss):
                 raise RuntimeError(f'Non-finite loss in epoch {epoch}, batch {index}')
             remaining = batches_per_epoch - ((index - 1) // args.grad_accum) * args.grad_accum
@@ -286,15 +337,18 @@ def train(args, train_df, dev_df, device):
             if index % args.grad_accum == 0 or index == batches_per_epoch:
                 scaler.unscale_(optimizer)
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                previous_scale = scaler.get_scale()
                 scaler.step(optimizer)
                 scaler.update()
-                scheduler.step()
+                if scaler.get_scale() >= previous_scale:
+                    scheduler.step()
                 optimizer.zero_grad(set_to_none=True)
             n = len(batch['ya'])
             total += np.array([loss.detach().item(), cls.detach().item(), cons.detach().item()]) * n
             num_examples += n
         scores, errors, preds, detailed = evaluate(
-            model, dev_df, tok, device, args.eval_batch_size, args.max_length)
+            model, dev_df, tok, device, args.eval_batch_size, args.max_length,
+            args.organizer, args.dev_reference)
         record = {'epoch': epoch, 'train_total_loss': total[0] / num_examples,
                   'train_classification_loss': total[1] / num_examples,
                   'train_consistency_loss': total[2] / num_examples,
@@ -308,10 +362,16 @@ def train(args, train_df, dev_df, device):
             tok.save_pretrained(out / 'best_model')
             preds.to_csv(out / 'official_predictions.csv', index=False)
             detailed.to_csv(out / 'dev_predictions_detailed.csv', index=False)
+            write_predictions(out, preds.instance_id, detailed[DETAIL_COLUMNS].to_numpy(), preds.label)
+            for key, value in report_tables(dev_df, preds, out).items():
+                scores.setdefault(key, value)
             (out / 'pair_errors.json').write_text(json.dumps(errors, indent=2))
             (out / 'metrics.json').write_text(json.dumps({
                 'model': args.model, 'best_epoch': epoch, 'consistency_kind': args.consistency_kind,
-                'kl_weight': args.kl_weight, 'negative_weight': args.negative_weight, **scores}, indent=2))
+                'kl_weight': args.kl_weight, 'negative_weight': args.negative_weight,
+                'classifier_type': args.classifier_type, 'focal_gamma': args.focal_gamma,
+                'label_smoothing': args.label_smoothing,
+                'scorer': 'organizer' if args.organizer else 'legacy', **scores}, indent=2))
             (out / 'classification_report.txt').write_text(
                 classification_report(dev_df.label, preds.label, labels=LABELS, zero_division=0))
             pd.DataFrame(confusion_matrix(dev_df.label, preds.label, labels=LABELS),
@@ -332,7 +392,7 @@ def train(args, train_df, dev_df, device):
     print(f'Results in: {out.resolve()}')
 
 
-def main():
+def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--model', default=MODEL)
     p.add_argument('--train-csv', type=Path, default=Path('data/train_preprocessed.csv'))
@@ -360,18 +420,66 @@ def main():
     p.add_argument('--max-train-batches', type=int, default=0,
                    help='SMOKE TEST ONLY: use N training batches per epoch; not comparable scores.')
     p.add_argument('--resume', action='store_true')
-    args = p.parse_args()
+    p.add_argument('--classifier-type', choices=['standard', 'hierarchical'], default='standard')
+    p.add_argument('--hierarchical-weight', type=float, default=1.)
+    p.add_argument('--focal-gamma', type=float, default=0.)
+    p.add_argument('--label-smoothing', type=float, default=0.)
+    p.add_argument('--organizer', type=Path)
+    p.add_argument('--dev-reference', type=Path)
+    p.add_argument('--exclude-overlaps', action='store_true')
+    args = p.parse_args(argv)
+    if bool(args.organizer) != bool(args.dev_reference):
+        p.error('--organizer and --dev-reference must be supplied together')
+    if (not math.isfinite(args.focal_gamma) or args.focal_gamma < 0
+            or not math.isfinite(args.hierarchical_weight) or args.hierarchical_weight < 0
+            or not 0 <= args.label_smoothing < 1):
+        p.error('Invalid focal, hierarchical or smoothing setting')
+    if args.classifier_type == 'hierarchical' and (args.focal_gamma or args.label_smoothing):
+        p.error('Focal loss and label smoothing are standard-classifier ablations')
+    if args.focal_gamma and args.label_smoothing:
+        p.error('Run focal loss and label smoothing as separate ablations')
     if any(x < 1 for x in (args.epochs, args.patience, args.batch_size,
                            args.eval_batch_size, args.grad_accum)):
         p.error('epochs, patience, batch size and grad accumulation must be positive')
-    if not 0 <= args.warmup_ratio < 1 or args.kl_weight < 0 or args.negative_weight <= 0:
+    if (not 0 <= args.warmup_ratio < 1 or not math.isfinite(args.kl_weight)
+            or args.kl_weight < 0 or not math.isfinite(args.negative_weight)
+            or args.negative_weight <= 0):
         p.error('warmup_ratio must be [0,1), kl_weight >= 0 and negative_weight > 0')
     if args.max_train_batches < 0:
         p.error('max-train-batches cannot be negative')
+    return args
+
+
+def main():
+    from hard_negative_augmentation import normalized_pair
+
+    args = parse_args()
     seed_everything(args.seed)
     train_df, dev_df = load_data(args.train_csv, 'train'), load_data(args.dev_csv, 'dev')
-    if set(train_df.pair_id) & set(dev_df.pair_id):
-        raise ValueError('Train/dev pair_id overlap')
+    if (set(train_df.pair_id) & set(dev_df.pair_id)
+            or set(train_df.instance_id) & set(dev_df.instance_id)):
+        raise ValueError('Train/dev IDs overlap')
+    if args.dev_reference:
+        ref = load_data(args.dev_reference, 'reference')
+        cols = ['pair_id', 'text1', 'text2', 'label']
+        if not ref.set_index('instance_id')[cols].sort_index().equals(
+                dev_df.set_index('instance_id')[cols].sort_index()):
+            raise ValueError('Organizer reference does not match the validation input')
+    heldout = {normalized_pair(a, b) for a, b in zip(dev_df.text1, dev_df.text2)}
+    overlap = [normalized_pair(a, b) in heldout for a, b in zip(train_df.text1, train_df.text2)]
+    excluded = train_df.pair_id.isin(train_df.loc[overlap, 'pair_id'])
+    if excluded.any():
+        if not args.exclude_overlaps:
+            raise ValueError('Normalized train/dev text overlap; use --exclude-overlaps')
+        if 'augmentation_source' in train_df:
+            affected = train_df.loc[excluded]
+            if (affected.augmentation_source.notna().any()
+                    or train_df.augmentation_source.isin(affected.instance_id).any()):
+                raise ValueError('Reviewed augmentation or its source overlaps held-out text')
+        print(f'Excluding {int(excluded.sum())} rows from overlapping training groups')
+        train_df = train_df.loc[~excluded].copy()
+        if train_df.empty:
+            raise ValueError('Overlap filtering left no training groups')
     print(f'Validated: train={len(train_df)} items/{train_df.pair_id.nunique()} groups, '
           f'dev={len(dev_df)} items/{dev_df.pair_id.nunique()} groups')
     if args.validate_only:
