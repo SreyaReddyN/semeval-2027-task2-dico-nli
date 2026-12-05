@@ -49,13 +49,15 @@ def main():
     parser.add_argument("--device", choices=["cuda", "cpu", "mps"], default="cuda")
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--eval-batch-size", type=int, default=8)
+    parser.add_argument("--selection-decoder", choices=["independent", "joint"], default="joint")
     parser.add_argument("--scorer-python", default=sys.executable)
+    parser.add_argument("--freeze-bottom-layers", type=int, default=0)
     parser.add_argument("--freeze-embeddings", action="store_true")
     parser.add_argument("--gradient-checkpointing", action="store_true")
     parser.add_argument("--fixed-padding", action="store_true")
     parser.add_argument("--smoke-batches", type=int, default=0)
     args = parser.parse_args()
-    if min(args.trials, args.epochs, args.threads, args.eval_batch_size) < 1 or args.smoke_batches < 0:
+    if min(args.trials, args.epochs, args.threads, args.eval_batch_size) < 1 or min(args.smoke_batches, args.freeze_bottom_layers) < 0:
         parser.error("Invalid trial budget, batch count or thread count")
     if args.device == "cuda" and not torch.cuda.is_available():
         parser.error("CUDA is unavailable")

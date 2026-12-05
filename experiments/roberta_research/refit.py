@@ -15,6 +15,8 @@ def main():
     args = parser.parse_args()
     winner = json.loads(args.winner.read_text())
     settings = {**winner["configuration"], **winner["parameters"]}
+    settings.setdefault("freeze_bottom_layers", 0)
+    settings.setdefault("selection_decoder", "independent")
     for key in ("freeze_embeddings", "gradient_checkpointing", "fixed_padding"):
         settings.setdefault(key, False)
     for key in ("fit", "validation", "organizer"):

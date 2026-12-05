@@ -97,6 +97,13 @@ def fit(args, on_epoch=None):
         args.model, config=config, revision=args.revision, ignore_mismatched_sizes=True).to(device)
     if args.freeze_embeddings:
         model.get_input_embeddings().requires_grad_(False)
+    if args.freeze_bottom_layers:
+        encoder = getattr(model.base_model, "encoder", None)
+        layers = getattr(encoder, "layer", None)
+        if layers is None or not 0 < args.freeze_bottom_layers < len(layers):
+            raise ValueError("Layer freezing requires an encoder with remaining trainable blocks")
+        for layer in layers[:args.freeze_bottom_layers]:
+            layer.requires_grad_(False)
     if args.gradient_checkpointing:
         model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     encode = partial(tokenizer, padding="max_length") if args.fixed_padding else tokenizer
@@ -115,6 +122,7 @@ def fit(args, on_epoch=None):
     for epoch in range(1, args.epochs + 1):
         model.train()
         totals = np.zeros(3)
+        skipped_updates = 0
         coefficient = args.kl_weight
         if args.ramp_epochs:
             coefficient *= min(1., (epoch - 1) / args.ramp_epochs)
@@ -137,23 +145,36 @@ def fit(args, on_epoch=None):
             totals += np.array([value.detach().item() for value in losses]) * pairs
             if (i + 1) % args.accumulate == 0 or i + 1 == batches:
                 scaler.unscale_(optimizer)
-                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
                 previous_scale = scaler.get_scale()
-                scaler.step(optimizer)
-                scaler.update()
-                if scaler.get_scale() >= previous_scale:
-                    scheduler.step()
+                if scaler.is_enabled() or torch.isfinite(norm):
+                    scaler.step(optimizer)
+                    scaler.update()
+                    if scaler.get_scale() >= previous_scale:
+                        scheduler.step()
+                    else:
+                        skipped_updates += 1
+                else:
+                    skipped_updates += 1
                 optimizer.zero_grad(set_to_none=True)
-        diagnostics, _, predictions, details = evaluate(
+        diagnostics, _, _, details = evaluate(
             model, validation, tokenizer, device, args.eval_batch_size, args.max_length)
         epoch_dir = args.output / f"epoch-{epoch:02d}"
         epoch_dir.mkdir()
-        predictions.to_csv(epoch_dir / "independent.csv", index=False)
-        official = score(args, epoch_dir / "independent.csv", epoch_dir / "independent_scores")
+        probability_columns = [f"prob_{label.lower()}" for label in I2L.values()]
+        export(validation, details[probability_columns].to_numpy(), epoch_dir)
+        reports = {decoder: score(args, epoch_dir / f"{decoder}.csv",
+                                   epoch_dir / f"{decoder}_scores")
+                   for decoder in ("independent", "joint")}
+        official = reports[args.selection_decoder]
         record = {"epoch": epoch, "train_total_loss": totals[0] / sampled_pairs,
                   "train_ce": totals[1] / sampled_pairs, "train_consistency": totals[2] / sampled_pairs,
                   "consistency_coefficient": coefficient,
+                  "skipped_updates": skipped_updates,
                   "validation_loss": diagnostics["dev_loss"],
+                  "selection_decoder": args.selection_decoder,
+                  "independent_weighted_f1": reports["independent"]["weighted_f1"],
+                  "joint_weighted_f1": reports["joint"]["weighted_f1"],
                   **{key: official[key] for key in ("weighted_f1", "soft_cons", "hard_cons")},
                   "macro_f1": official["classification"]["macro_f1"],
                   "accuracy": official["classification"]["accuracy"]}
@@ -165,9 +186,6 @@ def fit(args, on_epoch=None):
                 checkpoint = epoch_dir / "checkpoint"
                 model.save_pretrained(checkpoint)
                 tokenizer.save_pretrained(checkpoint)
-            export(validation, details[[f"prob_{label.lower()}" for label in I2L.values()]
-                                      ].to_numpy(), epoch_dir)
-            score(args, epoch_dir / "joint.csv", epoch_dir / "joint_scores")
             (args.output / "best_epoch.json").write_text(json.dumps(record, indent=2))
         (args.output / "history.json").write_text(json.dumps(history, indent=2))
         if on_epoch is not None:
@@ -201,7 +219,10 @@ def main():
     parser.add_argument("--classifier-dropout", type=float, default=0.2)
     parser.add_argument("--divergence", choices=["kl", "js", "joint"], default="kl")
     parser.add_argument("--ramp-epochs", type=int, default=0)
+    parser.add_argument("--selection-decoder", choices=["independent", "joint"],
+                        default="independent")
     parser.add_argument("--metrics-only", action="store_true")
+    parser.add_argument("--freeze-bottom-layers", type=int, default=0)
     parser.add_argument("--freeze-embeddings", action="store_true")
     parser.add_argument("--gradient-checkpointing", action="store_true")
     parser.add_argument("--fixed-padding", action="store_true")
@@ -216,7 +237,7 @@ def main():
             or not math.isfinite(args.weight_decay) or args.weight_decay < 0
             or not 0 <= args.warmup_ratio < 1 or not 0 <= args.classifier_dropout < 1
             or (args.divergence == "joint" and args.kl_weight > 1)
-            or args.ramp_epochs < 0 or args.learning_rate <= 0 or args.kl_weight < 0 or args.negative_weight <= 0):
+            or args.ramp_epochs < 0 or args.freeze_bottom_layers < 0 or args.learning_rate <= 0 or args.kl_weight < 0 or args.negative_weight <= 0):
         parser.error("Invalid training hyperparameters")
     args.output.mkdir(parents=True)
     try:

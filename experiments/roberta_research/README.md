@@ -109,7 +109,7 @@ sh "$E/score.sh" "$ORG" "$DEV" "$RUN/team-stack" "$(command -v python)"
 
 ## Extended search
 
-`tune.py` runs a bounded TPE search with median pruning and an SQLite trial ledger. It compares CE, symmetric reversal KL, Jensen–Shannon reversal consistency, and joint supervision on reversal-aligned logits, with optional CE-only warm-up. The search varies learning rate, weight decay, warm-up fraction, scheduler, dropout, maximum length, microbatch size, effective batch size and negative-class weight. Its objective uses only grouped internal validation. On an Apple machine with a usable Metal backend, pass `--device mps` to the same trainer or tuner. Trials retain metrics and probabilities, and `refit.py` saves checkpoints from the chosen configuration under a new run directory.
+`tune.py` runs a bounded TPE search with median pruning and an SQLite trial ledger. It compares CE, symmetric reversal KL, Jensen–Shannon reversal consistency, and joint supervision on reversal-aligned logits, with optional CE-only warm-up. The search varies learning rate, weight decay, warm-up fraction, scheduler, dropout, maximum length, microbatch size, effective batch size and negative-class weight. Its objective uses only grouped internal validation and defaults to official Weighted F1 after joint decoding. Use `--selection-decoder independent` for a matched independent-decoding study. On an Apple machine with a usable Metal backend, pass `--device mps` to the same trainer or tuner. Trials retain metrics and probabilities, and `refit.py` saves checkpoints from the chosen configuration under a new run directory.
 
 ```sh
 python -m pip install -r "$E/study-requirements.txt"
@@ -146,3 +146,9 @@ sh "$E/score.sh" "$ORG" "$DEV" "$RUN/frozen-nli-dev/c-1" "$(command -v python)"
 ```
 
 The first DeBERTa Metal fine-tune exhausted unified memory in backpropagation before emitting a scored epoch. The lower-memory comparison uses frozen word embeddings, gradient checkpointing, and four-pair microbatches. The 32-token cap covers all observed clean training examples for this tokenizer (maximum 26).
+
+### Local Metal follow-up
+
+The compact CE run saved a finite first epoch, then hit a nonfinite loss in epoch two. Joint decoding of that saved checkpoint reached 0.7030 Weighted F1 on grouped validation. I continued from it with a reset optimizer, lower learning rate, six frozen lower blocks and joint supervision. Three further scored epochs raised joint validation Weighted F1 to 0.7246, 0.7392, then 0.7531. The last checkpoint's joint HardCons was 0.7930. This sequence changes training stage, loss and trainable layers, so it measures improvement along the continuation and does not isolate the cause.
+
+A 20% blend of that checkpoint with the frozen NLI model scored 0.7704 on the same holdout, below the frozen model's 0.7766. The remaining blend candidates also fell short. I kept the frozen NLI model as the official development result. Reloading its saved pipeline reproduced a sample of development probabilities within `3.1e-7` absolute error. The full Colab GPU study requires Google consent. The local two-trial smoke study verified that the tuner can select by the official joint decoder score.
