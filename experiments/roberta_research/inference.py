@@ -62,9 +62,13 @@ def read_text(path):
 
 
 def manifest(args, packages, inputs):
+    repository = BASELINE.parents[1]
+    marker = repository / "SOURCE_REVISION"
+    commit = (marker.read_text().strip() if marker.is_file() else subprocess.check_output(
+        ["git", "-C", str(repository), "rev-parse", "HEAD"], text=True).strip())
     return {
         "experiment_id": args.output.name,
-        "git_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+        "git_commit": commit,
         "arguments": vars(args),
         "sha256": {str(path): fingerprint(path) for path in inputs},
         "python": platform.python_version(),

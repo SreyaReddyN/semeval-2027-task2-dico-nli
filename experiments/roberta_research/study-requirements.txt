@@ -1,0 +1,4 @@
+-r ../roberta_kl/requirements.txt
+optuna==4.5.0
+sentencepiece>=0.2,<1
+protobuf>=4,<8

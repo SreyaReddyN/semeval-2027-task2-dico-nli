@@ -11,13 +11,14 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 from transformers import AutoConfig, AutoModelForSequenceClassification, AutoTokenizer
-from transformers import get_linear_schedule_with_warmup
+from transformers import get_scheduler
+from torch.nn import functional as F
 
 from inference import export, manifest
 from prepare import audit_frame, text_keys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "roberta_kl"))
-from train_roberta_kl import (I2L, L2I, PairDataset, amp_context, calculate_loss,
+from train_roberta_kl import (I2L, L2I, REV, PairDataset, amp_context, calculate_loss,
                               collator, evaluate, seed_everything)
 
 
@@ -31,7 +32,24 @@ def score(args, predictions, output):
     return json.loads((output / "scores.json").read_text())
 
 
-def fit(args):
+def reversal_loss(a, b, batch, weights, coefficient, divergence):
+    if divergence == "kl" or b is None or coefficient == 0:
+        _, ce, consistency = calculate_loss(
+            a, b, batch["ya"], batch["yb"], batch["pos_indices"], weights, coefficient)
+        consistency = consistency * (len(batch["pos_indices"]) / len(a))
+        return ce + coefficient * consistency, ce, consistency
+    _, ce, _ = calculate_loss(a, b, batch["ya"], batch["yb"], batch["pos_indices"],
+                               weights, 0.)
+    p = a[batch["pos_indices"].to(a.device)].float().log_softmax(-1)
+    q = b[:, REV].float().log_softmax(-1)
+    midpoint = torch.logaddexp(p, q) - math.log(2)
+    js = (F.kl_div(midpoint, p, reduction="batchmean", log_target=True)
+          + F.kl_div(midpoint, q, reduction="batchmean", log_target=True)) / 2
+    js = js * (len(batch["pos_indices"]) / len(a))
+    return ce + coefficient * js, ce, js
+
+
+def fit(args, on_epoch=None):
     fit_data, validation = audit_frame(args.fit), audit_frame(args.validation)
     if (set(fit_data.pair_id) & set(validation.pair_id)
             or set(fit_data.instance_id) & set(validation.instance_id)
@@ -53,22 +71,31 @@ def fit(args):
     tokenizer = AutoTokenizer.from_pretrained(args.model, revision=args.revision)
     config = AutoConfig.from_pretrained(args.model, revision=args.revision, num_labels=4,
                                         label2id=L2I, id2label=I2L)
-    config.classifier_dropout = 0.2
+    config.classifier_dropout = args.classifier_dropout
+    # Different encoder families use different classification-head configuration keys.
+    if hasattr(config, "cls_dropout"):
+        config.cls_dropout = args.classifier_dropout
+    if hasattr(config, "classifier_dropout_prob"):
+        config.classifier_dropout_prob = args.classifier_dropout
     model = AutoModelForSequenceClassification.from_pretrained(
         args.model, config=config, revision=args.revision, ignore_mismatched_sizes=True).to(device)
     dataset = PairDataset(fit_data, tokenizer, args.max_length)
-    loader = DataLoader(dataset, batch_size=1, shuffle=True, collate_fn=collator(tokenizer),
+    loader = DataLoader(dataset, batch_size=args.pair_batch_size, shuffle=True, collate_fn=collator(tokenizer),
                         generator=torch.Generator().manual_seed(args.seed))
     batches = min(len(loader), args.smoke_batches or len(loader))
-    optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate, weight_decay=0.05)
+    sampled_pairs = min(len(dataset), batches * args.pair_batch_size)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate, weight_decay=args.weight_decay)
     steps = args.epochs * math.ceil(batches / args.accumulate)
-    scheduler = get_linear_schedule_with_warmup(optimizer, int(0.1 * steps), steps)
+    scheduler = get_scheduler(args.scheduler, optimizer, int(args.warmup_ratio * steps), steps)
     scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda")
     weights = torch.tensor([1., 1., 1., args.negative_weight], device=device)
     history, best, best_epoch = [], float("-inf"), 0
     for epoch in range(1, args.epochs + 1):
         model.train()
         totals = np.zeros(3)
+        coefficient = args.kl_weight
+        if args.ramp_epochs:
+            coefficient *= min(1., (epoch - 1) / args.ramp_epochs)
         for i, batch in enumerate(loader):
             if i == batches:
                 break
@@ -77,14 +104,15 @@ def fit(args):
             with amp_context(device):
                 a = model(**xa).logits
                 b = model(**{k: v.to(device) for k, v in xb.items()}).logits if xb else None
-                losses = calculate_loss(a, b, batch["ya"], batch["yb"], batch["pos_indices"],
-                                        weights, args.kl_weight)
+                losses = reversal_loss(a, b, batch, weights, coefficient, args.divergence)
             loss = losses[0]
             if not torch.isfinite(loss):
                 raise RuntimeError(f"Nonfinite loss at epoch {epoch}, batch {i + 1}")
-            window = min(args.accumulate, batches - i // args.accumulate * args.accumulate)
-            scaler.scale(loss / window).backward()
-            totals += [value.detach().item() for value in losses]
+            start = i // args.accumulate * args.accumulate * args.pair_batch_size
+            window_pairs = min(args.accumulate * args.pair_batch_size, sampled_pairs - start)
+            pairs = len(batch["ya"])
+            scaler.scale(loss * (pairs / window_pairs)).backward()
+            totals += np.array([value.detach().item() for value in losses]) * pairs
             if (i + 1) % args.accumulate == 0 or i + 1 == batches:
                 scaler.unscale_(optimizer)
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -100,8 +128,9 @@ def fit(args):
         epoch_dir.mkdir()
         predictions.to_csv(epoch_dir / "independent.csv", index=False)
         official = score(args, epoch_dir / "independent.csv", epoch_dir / "independent_scores")
-        record = {"epoch": epoch, "train_total_loss": totals[0] / batches,
-                  "train_ce": totals[1] / batches, "train_kl": totals[2] / batches,
+        record = {"epoch": epoch, "train_total_loss": totals[0] / sampled_pairs,
+                  "train_ce": totals[1] / sampled_pairs, "train_consistency": totals[2] / sampled_pairs,
+                  "consistency_coefficient": coefficient,
                   "validation_loss": diagnostics["dev_loss"],
                   **{key: official[key] for key in ("weighted_f1", "soft_cons", "hard_cons")},
                   "macro_f1": official["classification"]["macro_f1"],
@@ -110,16 +139,21 @@ def fit(args):
         print(json.dumps(record), flush=True)
         if record["weighted_f1"] > best:
             best, best_epoch = record["weighted_f1"], epoch
-            checkpoint = epoch_dir / "checkpoint"
-            model.save_pretrained(checkpoint)
-            tokenizer.save_pretrained(checkpoint)
+            if not args.metrics_only:
+                checkpoint = epoch_dir / "checkpoint"
+                model.save_pretrained(checkpoint)
+                tokenizer.save_pretrained(checkpoint)
             export(validation, details[[f"prob_{label.lower()}" for label in I2L.values()]
                                       ].to_numpy(), epoch_dir)
             score(args, epoch_dir / "joint.csv", epoch_dir / "joint_scores")
             (args.output / "best_epoch.json").write_text(json.dumps(record, indent=2))
         (args.output / "history.json").write_text(json.dumps(history, indent=2))
+        if on_epoch is not None:
+            on_epoch(record)
         if epoch - best_epoch >= args.patience:
             break
+
+    return best
 
 
 def main():
@@ -136,17 +170,27 @@ def main():
     parser.add_argument("--patience", type=int, default=3)
     parser.add_argument("--max-length", type=int, default=128)
     parser.add_argument("--eval-batch-size", type=int, default=8)
+    parser.add_argument("--pair-batch-size", type=int, default=1)
     parser.add_argument("--accumulate", type=int, default=4)
     parser.add_argument("--learning-rate", type=float, default=1e-5)
+    parser.add_argument("--weight-decay", type=float, default=0.05)
+    parser.add_argument("--warmup-ratio", type=float, default=0.1)
+    parser.add_argument("--scheduler", choices=["linear", "cosine"], default="linear")
+    parser.add_argument("--classifier-dropout", type=float, default=0.2)
+    parser.add_argument("--divergence", choices=["kl", "js"], default="kl")
+    parser.add_argument("--ramp-epochs", type=int, default=0)
+    parser.add_argument("--metrics-only", action="store_true")
     parser.add_argument("--kl-weight", type=float, default=0.1)
     parser.add_argument("--negative-weight", type=float, default=1.0)
     parser.add_argument("--smoke-batches", type=int, default=0)
     args = parser.parse_args()
     if (min(args.epochs, args.patience, args.threads, args.max_length, args.eval_batch_size,
-            args.accumulate) < 1 or args.smoke_batches < 0
+            args.accumulate, args.pair_batch_size) < 1 or args.smoke_batches < 0
             or not all(math.isfinite(value) for value in
                        (args.learning_rate, args.kl_weight, args.negative_weight))
-            or args.learning_rate <= 0 or args.kl_weight < 0 or args.negative_weight <= 0):
+            or not math.isfinite(args.weight_decay) or args.weight_decay < 0
+            or not 0 <= args.warmup_ratio < 1 or not 0 <= args.classifier_dropout < 1
+            or args.ramp_epochs < 0 or args.learning_rate <= 0 or args.kl_weight < 0 or args.negative_weight <= 0):
         parser.error("Invalid training hyperparameters")
     args.output.mkdir(parents=True)
     try:

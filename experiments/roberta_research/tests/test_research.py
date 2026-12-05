@@ -87,3 +87,26 @@ def test_stack_feature_order_and_overlap():
     other = meta.assign(instance_id=["x", "y", "z"], pair_id=["s", "s", "t"])
     with pytest.raises(ValueError, match="overlap"):
         verify_isolation(meta, other)
+
+
+def test_consistency_losses_weight_positive_fraction():
+    import torch
+
+    from train import reversal_loss
+
+    a = torch.tensor([[0., 4., 1., -2.], [0., 1., 0., 4.]], requires_grad=True)
+    reverse = torch.tensor([[0., 1., 3., -1.]], requires_grad=True)
+    batch = {"ya": torch.tensor([1, 3]), "yb": torch.tensor([2]),
+             "pos_indices": torch.tensor([0])}
+    for divergence in ("kl", "js"):
+        total, ce, cons = reversal_loss(a, reverse, batch, torch.ones(4), .2, divergence)
+        assert 0 < cons.item() < 1
+        torch.testing.assert_close(total, ce + .2 * cons)
+        _, _, one = reversal_loss(a[:1], reverse, {**batch, "ya": batch["ya"][:1]},
+                                  torch.ones(4), .2, divergence)
+        torch.testing.assert_close(cons, .5 * one)
+        assert all(torch.isfinite(gradient).all()
+                   for gradient in torch.autograd.grad(total, (a, reverse)))
+    _, _, zero = reversal_loss(a[:1], a[:1, [0, 2, 1, 3]], {**batch, "ya": batch["ya"][:1]},
+                               torch.ones(4), .2, "js")
+    torch.testing.assert_close(zero, torch.tensor(0.), atol=1e-7, rtol=0)
