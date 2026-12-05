@@ -1,5 +1,7 @@
 # DiCo-NLI RoBERTa-base: symmetric KL experiment
 
+The [Colab negative-class guide](COLAB_NEGATIVE_EXPERIMENTS.md) covers the new controlled ablations. The original trainer is preserved in `train_roberta_kl_baseline.py`.
+
 **Isolated experiment**: does not overwrite `train_dico_nli_roberta.py` or original results.
 
 ## Method
