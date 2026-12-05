@@ -109,7 +109,7 @@ sh "$E/score.sh" "$ORG" "$DEV" "$RUN/team-stack" "$(command -v python)"
 
 ## Extended search
 
-`tune.py` runs a bounded TPE search with median pruning and an SQLite trial ledger. It compares CE, symmetric reversal KL, and Jensen–Shannon reversal consistency, with optional CE-only warm-up. The search varies learning rate, weight decay, warm-up fraction, scheduler, dropout, maximum length, microbatch size, effective batch size and negative-class weight. Its objective uses only grouped internal validation. Trials retain metrics and probabilities, and `refit.py` saves checkpoints from the chosen configuration under a new run directory.
+`tune.py` runs a bounded TPE search with median pruning and an SQLite trial ledger. It compares CE, symmetric reversal KL, Jensen–Shannon reversal consistency, and joint supervision on reversal-aligned logits, with optional CE-only warm-up. The search varies learning rate, weight decay, warm-up fraction, scheduler, dropout, maximum length, microbatch size, effective batch size and negative-class weight. Its objective uses only grouped internal validation. On an Apple machine with a usable Metal backend, pass `--device mps` to the same trainer or tuner. Trials retain metrics and probabilities, and `refit.py` saves checkpoints from the chosen configuration under a new run directory.
 
 ```sh
 python -m pip install -r "$E/study-requirements.txt"
@@ -125,3 +125,24 @@ python "$E/refit.py" "$RUN"/nli-study/*-best.json "$RUN/nli-refit-43" --seed 43
 The initial NLI checkpoint has already learned to classify entailment, neutrality and contradiction. Fine-tuning replaces its three-way classifier with a four-way DiCo-NLI classifier. The matched RoBERTa-base initializations establish how much NLI transfer helps under the same split. Prioritize a comparison between initialization and loss choices before adding external augmentation or testing a larger checkpoint. The initial CPU diagnostic uses frozen [MiniLM](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) sentence embeddings and optionally both directions of the pinned [NLI checkpoint](https://huggingface.co/MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli/tree/6f5cf0a2b59cabb106aca4c287eed12e357e90eb). Its separate NLI base weights are public pretrained resources.
 
 For browser Colab, open [colab_study.ipynb](colab_study.ipynb) and upload the accompanying source ZIP into its first code cell. That bundle contains Git-tracked source and a revision marker. The study directory under `/content` lasts for the runtime session. Copy it to persistent storage if you plan to resume after that session ends. Keep the ZIP and the notebook on the same Git revision.
+
+### CPU transfer results
+
+| Configuration | Split | Weighted F1 | SoftCons | HardCons |
+| --- | --- | ---: | ---: | ---: |
+| Lexical features, joint | Grouped validation | 0.6385 | 0.9688 | 0.7344 |
+| Frozen MiniLM and lexical features, best independent | Grouped validation | 0.6638 | 0.9063 | 0.7109 |
+| Frozen MiniLM, lexical, and bidirectional NLI scores, joint | Grouped validation | 0.7766 | 0.9570 | 0.8320 |
+| Frozen MiniLM, lexical, and bidirectional NLI scores, locked joint | Official development | 0.7681 | 0.9567 | 0.8375 |
+
+The frozen NLI head substantially improved all four class F1 scores relative to the available historical checkpoint ensemble. Its official development F1 by class is 0.7608 equivalence, 0.8448 forward, 0.8259 backward and 0.5393 negative. Negative recall remains the lowest at 0.4528. A negative-class logit offset reduced grouped cross-fitted Weighted F1 from 0.7766 to 0.7631, so the final model kept its original probabilities. Five-epoch MiniLM cross-encoder fine-tuning reached only 0.4629 with CE and 0.4669 with ramped JS on grouped validation. The three-trial tiny-model study verified the tuner and checkpoint refit path.
+
+The locked frozen result refits on the clean full training set after selecting `C=1` and joint decoding on the grouped holdout. Reproduce using the pinned public checkpoints:
+
+```sh
+python "$E/semantic.py" "$RUN/split/clean_train.csv" "$DEV" "$RUN/frozen-nli-dev" \
+    --nli-model MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli --c 1
+sh "$E/score.sh" "$ORG" "$DEV" "$RUN/frozen-nli-dev/c-1" "$(command -v python)"
+```
+
+The first DeBERTa Metal fine-tune exhausted unified memory in backpropagation before emitting a scored epoch. The lower-memory comparison uses frozen word embeddings, gradient checkpointing, and four-pair microbatches. The 32-token cap covers all observed clean training examples for this tokenizer (maximum 26).

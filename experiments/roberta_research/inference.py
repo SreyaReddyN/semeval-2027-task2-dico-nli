@@ -24,7 +24,7 @@ def fingerprint(path):
     return digest.hexdigest()
 
 
-def export(data, probability, output):
+def decode(data, probability):
     data = data.reset_index(drop=True)
     if data.instance_id.isna().any() or data.instance_id.duplicated().any():
         raise ValueError("Missing or duplicate IDs")
@@ -45,6 +45,12 @@ def export(data, probability, output):
         log_b = np.log(np.clip(probability[b.Index, REVERSE], 1e-30, 1))
         label = int((log_a + log_b).argmax())
         joint[a.Index], joint[b.Index] = label, REVERSE[label]
+    return independent, joint
+
+
+def export(data, probability, output):
+    data = data.reset_index(drop=True)
+    independent, joint = decode(data, probability)
     canonical = pd.DataFrame(probability, columns=COLUMNS)
     canonical.insert(0, "instance_id", data.instance_id)
     canonical.to_csv(output / "probabilities.csv", index=False)

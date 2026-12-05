@@ -15,6 +15,8 @@ def main():
     args = parser.parse_args()
     winner = json.loads(args.winner.read_text())
     settings = {**winner["configuration"], **winner["parameters"]}
+    for key in ("freeze_embeddings", "gradient_checkpointing", "fixed_padding"):
+        settings.setdefault(key, False)
     for key in ("fit", "validation", "organizer"):
         settings[key] = Path(settings[key])
     expected = settings.pop("dataset_sha256")

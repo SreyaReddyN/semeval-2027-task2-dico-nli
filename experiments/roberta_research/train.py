@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from functools import partial
 
 import numpy as np
 import torch
@@ -40,8 +41,21 @@ def reversal_loss(a, b, batch, weights, coefficient, divergence):
         return ce + coefficient * consistency, ce, consistency
     _, ce, _ = calculate_loss(a, b, batch["ya"], batch["yb"], batch["pos_indices"],
                                weights, 0.)
-    p = a[batch["pos_indices"].to(a.device)].float().log_softmax(-1)
-    q = b[:, REV].float().log_softmax(-1)
+    indices = batch["pos_indices"].to(a.device)
+    original = a[indices].float()
+    aligned = b[:, REV].float()
+    if divergence == "joint":
+        labels_a = batch["ya"].to(a.device)[indices]
+        labels_b = batch["yb"].to(a.device)
+        joint = (original + aligned) / 2
+        joint_ce = F.cross_entropy(joint, labels_a, weight=weights, reduction="sum")
+        directions = (F.cross_entropy(original, labels_a, weight=weights, reduction="sum")
+                      + F.cross_entropy(b.float(), labels_b, weight=weights, reduction="sum")) / 2
+        # Replace part of the paired CE with a loss on the joint decision.
+        delta = (joint_ce - directions) / len(a)
+        return ce + coefficient * delta, ce, joint_ce / len(a)
+    p = original.log_softmax(-1)
+    q = aligned.log_softmax(-1)
     midpoint = torch.logaddexp(p, q) - math.log(2)
     js = (F.kl_div(midpoint, p, reduction="batchmean", log_target=True)
           + F.kl_div(midpoint, q, reduction="batchmean", log_target=True)) / 2
@@ -62,6 +76,8 @@ def fit(args, on_epoch=None):
     device = torch.device(args.device)
     if device.type == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA unavailable")
+    if device.type == "mps" and not torch.backends.mps.is_available():
+        raise RuntimeError("MPS unavailable")
     provenance = manifest(args, ["torch", "transformers", "pandas", "numpy", "scikit-learn"],
                           [args.fit, args.validation])
     provenance["organizer_commit"] = subprocess.check_output(
@@ -73,18 +89,24 @@ def fit(args, on_epoch=None):
                                         label2id=L2I, id2label=I2L)
     config.classifier_dropout = args.classifier_dropout
     # Different encoder families use different classification-head configuration keys.
-    if hasattr(config, "cls_dropout"):
+    if config.model_type == "deberta-v2" or hasattr(config, "cls_dropout"):
         config.cls_dropout = args.classifier_dropout
     if hasattr(config, "classifier_dropout_prob"):
         config.classifier_dropout_prob = args.classifier_dropout
     model = AutoModelForSequenceClassification.from_pretrained(
         args.model, config=config, revision=args.revision, ignore_mismatched_sizes=True).to(device)
-    dataset = PairDataset(fit_data, tokenizer, args.max_length)
+    if args.freeze_embeddings:
+        model.get_input_embeddings().requires_grad_(False)
+    if args.gradient_checkpointing:
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    encode = partial(tokenizer, padding="max_length") if args.fixed_padding else tokenizer
+    dataset = PairDataset(fit_data, encode, args.max_length)
     loader = DataLoader(dataset, batch_size=args.pair_batch_size, shuffle=True, collate_fn=collator(tokenizer),
                         generator=torch.Generator().manual_seed(args.seed))
     batches = min(len(loader), args.smoke_batches or len(loader))
     sampled_pairs = min(len(dataset), batches * args.pair_batch_size)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate, weight_decay=args.weight_decay)
+    trainable = (parameter for parameter in model.parameters() if parameter.requires_grad)
+    optimizer = torch.optim.AdamW(trainable, lr=args.learning_rate, weight_decay=args.weight_decay)
     steps = args.epochs * math.ceil(batches / args.accumulate)
     scheduler = get_scheduler(args.scheduler, optimizer, int(args.warmup_ratio * steps), steps)
     scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda")
@@ -163,7 +185,7 @@ def main():
     parser.add_argument("--model", default="FacebookAI/roberta-base")
     parser.add_argument("--revision", required=True)
     parser.add_argument("--scorer-python", default=sys.executable)
-    parser.add_argument("--device", choices=["cpu", "cuda"], default="cuda")
+    parser.add_argument("--device", choices=["cpu", "cuda", "mps"], default="cuda")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--epochs", type=int, default=10)
@@ -177,9 +199,12 @@ def main():
     parser.add_argument("--warmup-ratio", type=float, default=0.1)
     parser.add_argument("--scheduler", choices=["linear", "cosine"], default="linear")
     parser.add_argument("--classifier-dropout", type=float, default=0.2)
-    parser.add_argument("--divergence", choices=["kl", "js"], default="kl")
+    parser.add_argument("--divergence", choices=["kl", "js", "joint"], default="kl")
     parser.add_argument("--ramp-epochs", type=int, default=0)
     parser.add_argument("--metrics-only", action="store_true")
+    parser.add_argument("--freeze-embeddings", action="store_true")
+    parser.add_argument("--gradient-checkpointing", action="store_true")
+    parser.add_argument("--fixed-padding", action="store_true")
     parser.add_argument("--kl-weight", type=float, default=0.1)
     parser.add_argument("--negative-weight", type=float, default=1.0)
     parser.add_argument("--smoke-batches", type=int, default=0)
@@ -190,6 +215,7 @@ def main():
                        (args.learning_rate, args.kl_weight, args.negative_weight))
             or not math.isfinite(args.weight_decay) or args.weight_decay < 0
             or not 0 <= args.warmup_ratio < 1 or not 0 <= args.classifier_dropout < 1
+            or (args.divergence == "joint" and args.kl_weight > 1)
             or args.ramp_epochs < 0 or args.learning_rate <= 0 or args.kl_weight < 0 or args.negative_weight <= 0):
         parser.error("Invalid training hyperparameters")
     args.output.mkdir(parents=True)

@@ -13,9 +13,12 @@ from train import fit
 
 
 def parameters(trial):
-    loss = trial.suggest_categorical("loss", ["ce", "kl", "js"])
-    weight = (0. if loss == "ce" else
-              trial.suggest_float("consistency_weight", 0.025, 0.4, log=True))
+    loss = trial.suggest_categorical("loss", ["ce", "kl", "js", "joint"])
+    weight = 0.
+    if loss == "joint":
+        weight = trial.suggest_categorical("joint_supervision_weight", [0.25, 0.5, 0.75])
+    elif loss != "ce":
+        weight = trial.suggest_float("consistency_weight", 0.025, 0.4, log=True)
     pair_batch_size = trial.suggest_categorical("pair_batch_size", [1, 2, 4, 8])
     effective_size = trial.suggest_categorical("effective_pair_batch", [4, 8, 16])
     return {
@@ -28,7 +31,7 @@ def parameters(trial):
         "pair_batch_size": pair_batch_size,
         "accumulate": max(1, effective_size // pair_batch_size),
         "negative_weight": trial.suggest_float("negative_weight", 0.8, 1.8),
-        "divergence": "js" if loss == "js" else "kl",
+        "divergence": "kl" if loss == "ce" else loss,
         "kl_weight": weight,
         "ramp_epochs": trial.suggest_categorical("ramp_epochs", [0, 1, 2]) if weight else 0,
     }
@@ -43,16 +46,21 @@ def main():
     parser.add_argument("--trials", type=int, default=12, help="Total trial budget, including restarts")
     parser.add_argument("--epochs", type=int, default=6)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
+    parser.add_argument("--device", choices=["cuda", "cpu", "mps"], default="cuda")
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--eval-batch-size", type=int, default=8)
     parser.add_argument("--scorer-python", default=sys.executable)
+    parser.add_argument("--freeze-embeddings", action="store_true")
+    parser.add_argument("--gradient-checkpointing", action="store_true")
+    parser.add_argument("--fixed-padding", action="store_true")
     parser.add_argument("--smoke-batches", type=int, default=0)
     args = parser.parse_args()
     if min(args.trials, args.epochs, args.threads, args.eval_batch_size) < 1 or args.smoke_batches < 0:
         parser.error("Invalid trial budget, batch count or thread count")
     if args.device == "cuda" and not torch.cuda.is_available():
         parser.error("CUDA is unavailable")
+    if args.device == "mps" and not torch.backends.mps.is_available():
+        parser.error("MPS is unavailable")
     args.output.mkdir(parents=True, exist_ok=True)
     configuration = {k: v for k, v in vars(args).items() if k not in {"output", "trials"}}
     configuration["dataset_sha256"] = [fingerprint(args.fit), fingerprint(args.validation)]
@@ -97,6 +105,8 @@ def main():
         finally:
             if args.device == "cuda":
                 torch.cuda.empty_cache()
+            elif args.device == "mps":
+                torch.mps.empty_cache()
 
     waiting = optuna.trial.TrialState.WAITING
     used = sum(trial.state != waiting for trial in study.trials)
