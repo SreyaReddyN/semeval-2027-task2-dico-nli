@@ -1,0 +1,14 @@
+# Track 1 audit
+
+The organizer release and scorer used here are pinned to [2c3e909](https://github.com/ilopezgazpio/SemEval-2027-Task-2-DiCo-NLI/tree/2c3e909bfa263a583976d30e2f3fcfc43fedff20). The local processed CSVs match its IDs, pair IDs, texts, and labels. Exact file fingerprints are in the run manifests and split audit.
+
+| Split | Rows | Groups | Reversible pairs | Equivalence | Forward | Backward | Negative |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Train | 3,042 | 1,760 | 1,282 | 802 | 881 | 881 | 478 |
+| Official dev | 660 | 383 | 277 | 174 | 190 | 190 | 106 |
+
+- All group sizes, reciprocal links, reversed texts, and reversed labels validate. There are no cross-split instance or pair ID collisions. Seven normalized unordered text pairs overlap. Excluding those groups removes 13 training rows. Train has 51 duplicate ordered rows and 35 extra groups sharing normalized text. Dev has four duplicate ordered rows and two extra groups sharing normalized text. The normalization checks case, whitespace, and Unicode compatibility. Paraphrase-level overlap remains unmeasured.
+- The classifier uses equivalence, forward, backward, negative in that order. KL aligns columns using `[0, 2, 1, 3]`. Both directions receive CE on reversible training pairs. A singleton receives one CE term and no KL. The pair-average objective gives each source group equal weight, so per-item effective weight varies with group size. A negative multiplier increases its CE contribution, with a fixed denominator of source groups.
+- Historical SoftCons counts negative/negative predictions on eligible gold pairs as consistent. The official scorer requires a prediction in the three reversible classes and a compatible reciprocal prediction. Official scoring also uses reciprocal instance metadata. All results in the comparison CSV use the organizer scorer.
+- The paired trainer divides accumulation by the actual final window length. The historical CUDA loop advances its scheduler after an AMP overflow skips the optimizer update. The research trainer advances it only when the scaler indicates a successful update. Its batch size is one pair group for controlled ablations. The historical trainer also selected epochs on dev and used a minimum improvement threshold. The research trainer selects the highest official Weighted F1 on a grouped train-derived holdout.
+- The standard run's archived prediction CSV scores 0.7659 Weighted F1, 0.8375 SoftCons and 0.7617 HardCons. Fresh inference from the accompanying checkpoint scores 0.5705, 0.8231 and 0.6895. Its output has the same accuracy and HardCons as another local epoch-1 metrics artifact. That is consistent with an epoch-1 checkpoint mix-up, which would require matching checkpoint hashes or provenance to confirm. The original 0.7976 KL checkpoint and negative-weighted KL checkpoint were unavailable. All historical scores tied to unavailable checkpoints remain unverified.
