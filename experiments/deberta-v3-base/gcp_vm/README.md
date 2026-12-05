@@ -66,9 +66,10 @@ If JS is to be tested further, the obvious next run is a **fixed λ** (for examp
 | `scripts/stage2_multiseed.py` | One Stage 2 run: `--objective ce\|ce_js --seed N [--lambda-end 0.5]` |
 | `scripts/run_multiseed.sh` | Runs all 6 jobs in sequence, skipping finished ones |
 | `scripts/summarize_multiseed.py` | Mean ± std and paired differences |
-| `notebooks/` | The GCP versions of the CE+JS and CE-control notebooks, outputs cleared |
+| `scripts/expand_predictions.py` | Expands the compact predictions file into a CSV |
+| `notebooks/GCP_CHANGES.md` | The GCP notebooks are the Colab notebooks in `../notebooks/` with only the paths changed; this file lists the exact changes |
 | `results/official_scores_all_runs.csv` | Every run × inference mode: weighted F1, SoftCons, HardCons, macro F1, NEGATIVE_OTHER F1 |
-| `results/dev_predictions_all_runs.csv` | Dev predictions of every run, one column per `<run>__<mode>`. Codes: E = EQUIVALENCE, F = FORWARD_ENTAILMENT, B = BACKWARD_ENTAILMENT, N = NEGATIVE_OTHER |
+| `results/dev_predictions_compact.json` | Dev predictions of every run × inference mode, one label-code string per `<run>__<mode>` (E = EQUIVALENCE, F = FORWARD_ENTAILMENT, B = BACKWARD_ENTAILMENT, N = NEGATIVE_OTHER). Run `python3 scripts/expand_predictions.py` to write `results/dev_predictions_all_runs.csv` (one row per dev item, one column per run; add `--full-labels` for full label names) |
 | `results/multiseed/<run>/` | `run_config.json`, `history.csv` (per-epoch loss, JS, λ, dev F1 in both modes), `best_summary.json`, `results.json`, `scores_{single,bidirectional}.json` |
 | `results/multiseed/summary_mean_std.csv`, `all_runs.csv`, `multiseed.log` | Aggregates and the run log |
 | `results/stage1_ce_only/`, `stage2_ce_only_control/`, `stage2_ce_js/` | The earlier single-seed runs (the control early-stopped at epoch 5; CE+JS stopped at epoch 3) |
