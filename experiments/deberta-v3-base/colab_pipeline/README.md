@@ -64,6 +64,36 @@ python analyze.py --runs runs --out results
 
 This writes `results/results.md` (tables), `results/all_results.csv`, `results/seed_summary.csv`, and the predictions + official `scores.json` (confusion matrix, pair errors) for every system and decoding method under `results/systems/`.
 
+## Results (English Track 1)
+
+All 10 runs are in [`runs/`](runs/); [`results/results.md`](results/results.md) has every system and decoding method. Scores are from the official scorer on the **official dev set, which is our test set** (checkpoints and the NEGATIVE_OTHER threshold are chosen on the held-out val split). Three seeds (42, 1, 2) for `base` and `mnli_base`; one seed (42) for the Stage 2 runs.
+
+**Main results** (Weighted F1 / SoftCons / HardCons):
+
+| Configuration | Weighted F1 | SoftCons | HardCons |
+|---|---:|---:|---:|
+| `base`, single direction (3-seed mean) | 0.8211 | 0.8797 | 0.8291 |
+| `base` + bidirectional (3-seed mean) | 0.8154 | 0.9133 | 0.8448 |
+| `mnli_base`, single direction (3-seed mean) | 0.8282 | 0.8676 | 0.8291 |
+| `mnli_base` + bidirectional (3-seed mean) | 0.8365 | 0.9170 | 0.8616 |
+| `mnli_base` + bidirectional, 3-seed probability average | **0.8538** | 0.9206 | 0.8773 |
+| `mnli_base` + bidirectional + NEGATIVE_OTHER threshold, 3-seed average | 0.8297 | **0.9495** | **0.8953** |
+
+**Stage 2 study** (seed 42, bidirectional decoding): none of the four variants beats plain Stage 1 training (`base`, seed 42: 0.8172 / 0.9025 / 0.8375).
+
+| Experiment | Weighted F1 | SoftCons | HardCons |
+|---|---:|---:|---:|
+| `base_s2_cejs` (JS loss, synthetic NEG flips) | 0.8155 | 0.8917 | 0.8339 |
+| `base_s2_ce` (no JS loss, synthetic NEG flips) | 0.8166 | 0.8953 | 0.8375 |
+| `base_s2_cejs_noflip` (JS loss, no NEG flips) | 0.8149 | 0.8917 | 0.8303 |
+| `base_s2_ce_noflip` (no JS loss, no NEG flips) | 0.8149 | 0.8917 | 0.8303 |
+
+**Reading the results**
+- Starting from the NLI-pretrained checkpoint (`mnli_base`) gives a small gain, but the seeds differ by up to about 3 F1 points.
+- Bidirectional decoding raises SoftCons and HardCons without retraining; it does not raise Weighted F1 for `base`.
+- The NEGATIVE_OTHER threshold raises SoftCons and HardCons and lowers Weighted F1, because wrongly predicting NEGATIVE_OTHER on a reversible pair always counts as inconsistent.
+- The Stage 2 differences are within seed noise (single seed, 660 dev items).
+
 ## Experiments
 
 `python train.py --list` shows all of them.
