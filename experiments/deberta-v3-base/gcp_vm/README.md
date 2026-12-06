@@ -1,6 +1,6 @@
 # DeBERTa-v3-base two-stage runs on a GCP VM (NVIDIA L4)
 
-These runs use the **original two-stage notebook protocol** (the `notebooks/` Colab notebooks one folder up), run on a GCP VM rather than Colab. They are separate from `train.py` / `analyze.py` in the parent folder, which use a held-out val split.
+These runs use the **original two-stage notebook protocol** (the `colab_pipeline/notebooks/` Colab notebooks one folder up), run on a GCP VM rather than Colab. They are separate from `train.py` / `analyze.py` in `../colab_pipeline/`, which use a held-out val split.
 
 > **Protocol caveat:** here the checkpoint is selected on the **official dev set** (best single-direction weighted F1), so every dev score below is optimistic. The scores are valid for comparing runs with one another, but not as unbiased test estimates. The `train.py` pipeline avoids this.
 

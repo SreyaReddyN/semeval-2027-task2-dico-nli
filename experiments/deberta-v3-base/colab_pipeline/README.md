@@ -10,7 +10,7 @@ Code for training and evaluating DeBERTa models on DiCo-NLI (directional consist
 
 The official task repository (data + scorer) is cloned automatically on first use.
 
-`notebooks/` holds the earlier two-stage Colab notebooks for DeBERTa-v3-base.
+`notebooks/` holds the earlier two-stage Colab notebooks for DeBERTa-v3-base. `colab_runs/` holds the Colab notebooks (with outputs) that ran this pipeline, `runs/` the saved per-run results (no model weights) and `results/` the output of `analyze.py`.
 
 ## Evaluation protocol
 
@@ -26,7 +26,7 @@ Runtime → Change runtime type → **T4 GPU**. Then run these cells:
 ```python
 # 1. Get the code and install packages (no runtime restart needed)
 !git clone -b deberta-v3-base https://github.com/SreyaReddyN/semeval-2027-task2-dico-nli.git
-%cd semeval-2027-task2-dico-nli/experiments/deberta-v3-base
+%cd semeval-2027-task2-dico-nli/experiments/deberta-v3-base/colab_pipeline
 !pip install -q -r requirements.txt
 ```
 

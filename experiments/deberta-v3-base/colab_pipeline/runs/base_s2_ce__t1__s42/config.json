@@ -1,0 +1,58 @@
+{
+  "experiment": "base_s2_ce",
+  "seed": 42,
+  "track": 1,
+  "smoke": false,
+  "model": "microsoft/deberta-v3-base",
+  "lr": 2e-05,
+  "batch_size": 16,
+  "epochs": 8,
+  "patience": 3,
+  "max_length": 64,
+  "weight_decay": 0.01,
+  "warmup": 0.06,
+  "stage2": {
+    "lr": 5e-06,
+    "pair_batch_size": 8,
+    "epochs": 6,
+    "patience": 3,
+    "lam_start": 0.0,
+    "lam_end": 0.0,
+    "neg_flip": true
+  },
+  "description": "Stage 2 CE only, synthetic NEG flips (control)",
+  "info": {
+    "stage1": {
+      "best_epoch": 7,
+      "best_val_weighted_f1": 0.8349401547680798,
+      "cache": "/content/drive/MyDrive/dico_cache/stage1_microsoft__deberta-v3-base_abe764c377",
+      "reused_cache": "/content/drive/MyDrive/dico_cache/stage1_microsoft__deberta-v3-base_abe764c377"
+    },
+    "stage2": {
+      "best_epoch": 6,
+      "best_val_weighted_f1": 0.838364158726943,
+      "pair_counts": {
+        "rows": 2586,
+        "matched_pairs": 1090,
+        "synthetic_neg_flips": 406,
+        "single_neg": 0,
+        "unpaired_reversible": 0,
+        "pairs": 1496
+      }
+    }
+  },
+  "split": {
+    "seed": 2027,
+    "val_fraction": 0.15,
+    "fit_rows": 2586,
+    "val_rows": 456
+  },
+  "environment": {
+    "device": "cuda",
+    "gpu": "Tesla T4",
+    "python": "3.13.16",
+    "torch": "2.14.1+cu130",
+    "transformers": "4.57.1"
+  },
+  "minutes": 4.9
+}
