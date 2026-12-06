@@ -1,0 +1,7 @@
+run,system,weighted_f1,soft_cons,hard_cons
+deberta_v3_base_nli_reversal,final model = seed 42 (joint),0.8462,0.9675,0.9025
+deberta_v3_base_nli_reversal,seed mean (joint),0.8408 ± 0.0152,0.9415 ± 0.0206,0.8794 ± 0.0139
+deberta_v3_base_nli_reversal,seed mean (single),0.8380 ± 0.0112,0.9054 ± 0.0115,0.8570 ± 0.0098
+deberta_v3_large_nli_reversal,final model = seed 45 (joint),0.8454,0.9495,0.8881
+deberta_v3_large_nli_reversal,seed mean (joint),0.8357 ± 0.0144,0.9379 ± 0.0138,0.8751 ± 0.0194
+deberta_v3_large_nli_reversal,seed mean (single),0.8284 ± 0.0111,0.8968 ± 0.0192,0.8419 ± 0.0220

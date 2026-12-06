@@ -84,3 +84,24 @@ The scripts expect the official task repo at `~/SemEval-2027-Task-2-DiCo-NLI` an
 bash scripts/run_multiseed.sh        # all 6 runs, then the summary
 python3 scripts/stage2_multiseed.py --objective ce_js --seed 45 --lambda-end 1.0   # a single extra run
 ```
+
+## Track 1 reversal system (final system)
+
+A DeBERTa-v3 NLI model trained on both orders of each pair, with the label reversed for the swapped order, and decoded jointly over both orders at test time. Scored with the official scorer.
+
+| Path | What it is |
+|---|---|
+| `notebooks/DiCoNLI_Track1_Reversal_DeBERTa_Colab.ipynb` | Trains all seeds, picks the best seed, saves it as `final_model/` and scores it. Runs in Colab or on any GPU machine; all settings are in the parameters cell. |
+| `notebooks/build_track1_reversal_notebook.py` | Generates the notebook above. |
+| `scripts/run_track1_reversal.sh` | Base run (`MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli`, 5 seeds, stage 2), then large (5 seeds, LR 1e-5, no stage 2), via papermill. |
+| `scripts/run_track1_ablations.sh` | Ablations: no consistency loss (λ = 0), and plain `microsoft/deberta-v3-base` without NLI pretraining. |
+| `scripts/paper_analysis.py` | Significance tests, error analysis, confusion matrices and training curves from the saved dev outputs. |
+| `results/track1_base_nli_reversal/` | Main system. Like the other `track1_*` run folders: `config.json`, `summary.json`, `per_seed_results.csv`, final-model scores (`final_scores_{single,joint}/`), and per seed `history.csv`, `result.json` and scores. |
+| `results/track1_large_nli_reversal/`, `results/track1_abl_lambda0/`, `results/track1_abl_plain_deberta/` | Large model and the two ablations. |
+| `results/track1_paper_analysis/` | Tables written by `paper_analysis.py`. |
+
+The scripts assume the VM layout (notebook in `~/dico/notebooks/`, outputs in `~/dico_runs/dico_track1_reversal/<run name>/`, task repo at `~/SemEval-2027-Task-2-DiCo-NLI`); adjust the paths to run elsewhere. On the VM the run folders are named `deberta_v3_base_nli_reversal`, `deberta_v3_large_nli_reversal`, `abl_deberta_v3_base_nli_lambda0` and `abl_deberta_v3_base_plain`. Model weights, per-seed log-probabilities, raw prediction CSVs and executed notebooks are not in the repo.
+
+## ModernBERT multi-seed runs and blends
+
+`scripts/modernbert_multiseed.py` (run with `scripts/run_modernbert_multiseed.sh`) trains ModernBERT with λ = 0 and λ = 0.5 for seeds 42–44, and `scripts/summarize_modernbert_multiseed.py` summarizes them. `scripts/modernbert_seed_ensemble.py` and `scripts/deberta_seed_ensemble.py` build seed ensembles and DeBERTa/ModernBERT blends. Summary tables and per-run configs, histories and scores are in `results/modernbert_multiseed/`.

@@ -1,0 +1,18 @@
+{
+  "seed": 42,
+  "lam": 0.5,
+  "best_epoch": 6,
+  "stopped_epoch": 9,
+  "best_dev_f1_training": 0.787710156291567,
+  "train_minutes": 13.1,
+  "single_fp16_vs_fp32_argmax_diff": 0,
+  "single_weighted_f1": 0.787710156292,
+  "single_soft_cons": 0.787003610108,
+  "single_hard_cons": 0.754512635379,
+  "bidirectional_weighted_f1": 0.791484291508,
+  "bidirectional_soft_cons": 0.880866425993,
+  "bidirectional_hard_cons": 0.805054151625,
+  "blend80_20_weighted_f1": 0.836445449175,
+  "blend80_20_soft_cons": 0.916967509025,
+  "blend80_20_hard_cons": 0.851985559567
+}

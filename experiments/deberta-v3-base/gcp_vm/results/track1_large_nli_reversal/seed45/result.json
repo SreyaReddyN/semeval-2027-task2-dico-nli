@@ -1,0 +1,16 @@
+{
+  "seed": 45,
+  "stage1_best_epoch": 3,
+  "stage1_mean3": 0.8943090166907498,
+  "stage2_best_epoch": null,
+  "stage2_mean3": null,
+  "used_stage2": false,
+  "joint_weighted_f1": 0.8453819237184588,
+  "joint_soft_cons": 0.9494584837545126,
+  "joint_hard_cons": 0.8880866425992779,
+  "joint_mean3": 0.8943090166907498,
+  "single_weighted_f1": 0.8334445211953101,
+  "single_soft_cons": 0.9061371841155235,
+  "single_hard_cons": 0.8483754512635379,
+  "single_mean3": 0.8626523855247905
+}

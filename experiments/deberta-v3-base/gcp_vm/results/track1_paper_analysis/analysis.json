@@ -1,0 +1,91 @@
+{
+  "summary": {
+    "final_seed42_joint": {
+      "weighted_f1": 0.8462126450977632,
+      "soft_cons": 0.9675090252707581,
+      "hard_cons": 0.9025270758122743
+    },
+    "final_seed42_single": {
+      "weighted_f1": 0.8424793971460638,
+      "soft_cons": 0.9133574007220217,
+      "hard_cons": 0.8736462093862816
+    },
+    "previous_best_twostage_cejs_seed42": {
+      "weighted_f1": 0.8386964007769552,
+      "soft_cons": 0.924187725631769,
+      "hard_cons": 0.855595667870036
+    }
+  },
+  "significance": {
+    "final_vs_previous_best": {
+      "a_correct_b_wrong": 36,
+      "a_wrong_b_correct": 27,
+      "mcnemar_p": 0.31350305329645284,
+      "delta_weighted_f1": 0.0075162443208079965,
+      "ci95_weighted_f1": [
+        -0.021974430300142317,
+        0.037418616437097034
+      ],
+      "p_one_sided_weighted_f1": 0.3058,
+      "delta_soft_cons": 0.04332129963898912,
+      "ci95_soft_cons": [
+        0.02285714285714291,
+        0.062146892655367325
+      ],
+      "p_one_sided_soft_cons": 0.0,
+      "delta_hard_cons": 0.04693140794223827,
+      "ci95_hard_cons": [
+        0.023255813953488413,
+        0.07017543859649122
+      ],
+      "p_one_sided_hard_cons": 0.0004
+    },
+    "final_joint_vs_final_single": {
+      "a_correct_b_wrong": 11,
+      "a_wrong_b_correct": 8,
+      "mcnemar_p": 0.6476058959960938,
+      "delta_weighted_f1": 0.003733247951699381,
+      "ci95_weighted_f1": [
+        -0.009512556594525864,
+        0.01707764255458319
+      ],
+      "p_one_sided_weighted_f1": 0.298,
+      "delta_soft_cons": 0.054151624548736454,
+      "ci95_soft_cons": [
+        0.03389830508474578,
+        0.07386363636363635
+      ],
+      "p_one_sided_soft_cons": 0.0,
+      "delta_hard_cons": 0.028880866425992746,
+      "ci95_hard_cons": [
+        0.011834319526627168,
+        0.042424242424242475
+      ],
+      "p_one_sided_hard_cons": 0.0006
+    }
+  },
+  "consistency_breakdown": {
+    "final_seed42_joint": {
+      "pairs": 277,
+      "label_inconsistent": 0,
+      "consistent_but_neg": 9,
+      "consistent_positive": 268,
+      "both_correct": 250
+    },
+    "final_seed42_single": {
+      "pairs": 277,
+      "label_inconsistent": 16,
+      "consistent_but_neg": 8,
+      "consistent_positive": 253,
+      "both_correct": 242
+    },
+    "previous_best_twostage_cejs_seed42": {
+      "pairs": 277,
+      "label_inconsistent": 0,
+      "consistent_but_neg": 21,
+      "consistent_positive": 256,
+      "both_correct": 237
+    }
+  },
+  "n_errors_final": 99
+}
