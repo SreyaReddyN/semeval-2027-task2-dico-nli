@@ -1,0 +1,19 @@
+Chosen model: seed 42 (rl), joint decoding, track1 dev
+
+                     precision    recall  f1-score   support
+
+        EQUIVALENCE      0.881     0.851     0.865       174
+ FORWARD_ENTAILMENT      0.940     0.900     0.919       190
+BACKWARD_ENTAILMENT      0.924     0.900     0.912       190
+     NEGATIVE_OTHER      0.648     0.764     0.701       106
+
+           accuracy                          0.865       660
+          macro avg      0.848     0.854     0.850       660
+       weighted avg      0.873     0.865     0.868       660
+
+Confusion matrix (rows = true label, columns = predicted)
+                          pred EQUI  pred FORW  pred BACK  pred NEGA
+true EQUIVALENCE                148          5          5         16
+true FORWARD_ENTAILMENT           4        171          1         14
+true BACKWARD_ENTAILMENT          4          1        171         14
+true NEGATIVE_OTHER              12          5          8         81

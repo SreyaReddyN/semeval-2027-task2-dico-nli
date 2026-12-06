@@ -1,0 +1,16 @@
+system,decoding,W-F1,SoftCons,HardCons,beats min bar
+Pilot baseline (organizers),DeBERTa-v3-base,0.75,0.84,0.79,no
+Two-stage notebook: Stage 1 CE,single,0.8185,0.8809,0.8267,yes
+Two-stage notebook: Stage 1 CE,bidirectional avg,0.8237,0.9061,0.8448,yes
+Two-stage notebook: Stage 2 CE+JS,single,0.8249,0.8736,0.8303,yes
+Two-stage notebook: Stage 2 CE+JS,bidirectional avg,0.8246,0.8953,0.8375,yes
+CE-only control (same as CE+JS),single,0.8249,0.8736,0.8303,yes
+"THIS: single model, rl (mean of 3 seeds)",joint,0.8532,0.9182,0.8712,yes
+"THIS: single model, rl (mean of 3 seeds)",single,0.8485,0.8881,0.8496,yes
+"THIS: single model, sft (mean of 3 seeds)",joint,0.8503,0.923,0.8688,yes
+"THIS: single model, sft (mean of 3 seeds)",single,0.8452,0.8929,0.8496,yes
+THIS: ensemble x3 (sft),single,0.8523,0.8881,0.8556,yes
+THIS: ensemble x3 (sft),joint,0.8539,0.9097,0.87,yes
+THIS: ensemble x3 (rl),single,0.8502,0.8881,0.852,yes
+THIS: ensemble x3 (rl),joint,0.8539,0.9097,0.87,yes
+"THIS: chosen model, seed 42 (rl)",joint,0.868,0.9206,0.8845,yes

@@ -1,0 +1,69 @@
+{
+  "access_regime": "open-weight",
+  "architecture_family": "encoder-only (single DeBERTa-v3-base model, seed 42; 3 seeds trained for comparison)",
+  "external_data": "public: MultiNLI, FEVER-NLI, ANLI (through the NLI-fine-tuned checkpoint)",
+  "track": "track1",
+  "split": "dev",
+  "uses_instance_ids_for_prediction": false,
+  "config": {
+    "backbone": "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli",
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "max_length": 64,
+    "pairs_per_step": 16,
+    "weight_decay": 0.01,
+    "grad_clip": 1.0,
+    "select_on": "avg_score",
+    "sft_lr": 2e-05,
+    "sft_warmup_epochs": 1,
+    "sft_max_epochs": 10,
+    "sft_patience": 3,
+    "lambda_cons": 1.0,
+    "augment_transitive": false,
+    "stage2": "rl",
+    "rl_lr": 5e-06,
+    "rl_max_epochs": 6,
+    "rl_patience": 3,
+    "rl_policy": "pair",
+    "rl_estimator": "exact",
+    "rl_samples": 8,
+    "rl_kl_beta": 0.05,
+    "rl_ce_alpha": 0.5,
+    "reward_acc": 1.0,
+    "reward_hard": 1.0,
+    "reward_soft": 0.5,
+    "chosen_seed": 42,
+    "save_chosen_model": true
+  },
+  "best_epochs": {
+    "42_sft": 4,
+    "42_rl": 2,
+    "43_sft": 6,
+    "43_rl": 0,
+    "44_sft": 7,
+    "44_rl": 0
+  },
+  "chosen_model": {
+    "seed": 42,
+    "stage": "rl",
+    "decoding": "joint",
+    "weighted_f1": 0.868,
+    "soft_cons": 0.9206,
+    "hard_cons": 0.8845
+  },
+  "ensemble_no_bias": {
+    "weighted_f1": 0.8539,
+    "soft_cons": 0.9097,
+    "hard_cons": 0.87
+  },
+  "versions": {
+    "python": "3.13.16",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.24.0",
+    "gpu": "Tesla T4"
+  },
+  "source": "Transcribed from the printed output of the Colab T4 run on 2026-12-05 (scores rounded to 4 decimals). Running the notebook writes this file directly."
+}
