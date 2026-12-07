@@ -1,0 +1,13 @@
+# Packages for notebooks/train_deberta_nli_reversal.ipynb and scripts/.
+# On Colab the notebook installs what it needs itself; torch is preinstalled there.
+torch
+transformers>=4.44,<5
+sentencepiece
+accelerate
+numpy
+pandas
+scikit-learn
+scipy
+matplotlib
+papermill     # only for scripts/run_*.sh
+nbformat      # only for notebooks/build_notebook.py

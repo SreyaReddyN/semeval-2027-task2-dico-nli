@@ -1,0 +1,183 @@
+{
+  "config": {
+    "backbone": "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli",
+    "lr": 2e-05,
+    "stage2": true,
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "pairs_per_step": 16,
+    "inputs_per_step": 32,
+    "max_length": 64,
+    "lambda_cons": 0.0,
+    "max_epochs": 10,
+    "patience": 3,
+    "stage2_lr": 5e-06,
+    "stage2_epochs": 6,
+    "stage2_warmup_frac": 0.1,
+    "weight_decay": 0.01,
+    "smoke": false,
+    "amp": "bf16",
+    "gpu": "NVIDIA L4",
+    "torch": "2.9.1+cu129",
+    "transformers": "4.57.1",
+    "selection": "mean of official dev weighted_f1, soft_cons, hard_cons under joint decoding",
+    "train_rows": 3042
+  },
+  "per_seed": [
+    {
+      "seed": 42,
+      "stage1_best_epoch": 2,
+      "stage1_mean3": 0.883228386010349,
+      "stage2_best_epoch": 1,
+      "stage2_mean3": 0.8788996394119609,
+      "used_stage2": false,
+      "joint_weighted_f1": 0.8410208981032492,
+      "joint_soft_cons": 0.9314079422382672,
+      "joint_hard_cons": 0.8772563176895307,
+      "joint_mean3": 0.883228386010349,
+      "single_weighted_f1": 0.8311923536301522,
+      "single_soft_cons": 0.8808664259927798,
+      "single_hard_cons": 0.8375451263537906,
+      "single_mean3": 0.8498679686589075
+    },
+    {
+      "seed": 43,
+      "stage1_best_epoch": 2,
+      "stage1_mean3": 0.8826276610017102,
+      "stage2_best_epoch": 1,
+      "stage2_mean3": 0.8769570481828914,
+      "used_stage2": false,
+      "joint_weighted_f1": 0.8247782898643367,
+      "joint_soft_cons": 0.9494584837545126,
+      "joint_hard_cons": 0.8736462093862816,
+      "joint_mean3": 0.8826276610017102,
+      "single_weighted_f1": 0.8218658105602327,
+      "single_soft_cons": 0.9097472924187726,
+      "single_hard_cons": 0.8483754512635379,
+      "single_mean3": 0.8599961847475144
+    },
+    {
+      "seed": 44,
+      "stage1_best_epoch": 2,
+      "stage1_mean3": 0.8961864648516663,
+      "stage2_best_epoch": 3,
+      "stage2_mean3": 0.8799380534078888,
+      "used_stage2": false,
+      "joint_weighted_f1": 0.847404159897959,
+      "joint_soft_cons": 0.9530685920577617,
+      "joint_hard_cons": 0.8880866425992779,
+      "joint_mean3": 0.8961864648516663,
+      "single_weighted_f1": 0.8415033396002625,
+      "single_soft_cons": 0.8772563176895307,
+      "single_hard_cons": 0.8447653429602888,
+      "single_mean3": 0.854508333416694
+    },
+    {
+      "seed": 45,
+      "stage1_best_epoch": 4,
+      "stage1_mean3": 0.8927534018568757,
+      "stage2_best_epoch": 2,
+      "stage2_mean3": 0.8663561771584956,
+      "used_stage2": false,
+      "joint_weighted_f1": 0.8587656207330818,
+      "joint_soft_cons": 0.9314079422382672,
+      "joint_hard_cons": 0.8880866425992779,
+      "joint_mean3": 0.8927534018568757,
+      "single_weighted_f1": 0.8579118338071428,
+      "single_soft_cons": 0.9169675090252708,
+      "single_hard_cons": 0.8808664259927798,
+      "single_mean3": 0.8852485896083978
+    },
+    {
+      "seed": 46,
+      "stage1_best_epoch": 2,
+      "stage1_mean3": 0.8812822437011061,
+      "stage2_best_epoch": 1,
+      "stage2_mean3": 0.8932555449349545,
+      "used_stage2": true,
+      "joint_weighted_f1": 0.8602720499673187,
+      "joint_soft_cons": 0.927797833935018,
+      "joint_hard_cons": 0.8916967509025271,
+      "joint_mean3": 0.8932555449349545,
+      "single_weighted_f1": 0.8578478991795967,
+      "single_soft_cons": 0.8953068592057761,
+      "single_hard_cons": 0.8628158844765343,
+      "single_mean3": 0.8719902142873024
+    }
+  ],
+  "summary": {
+    "joint_weighted_f1": {
+      "mean": 0.8464482037131891,
+      "std": 0.014515269132256267,
+      "min": 0.8247782898643367,
+      "max": 0.8602720499673187
+    },
+    "joint_soft_cons": {
+      "mean": 0.9386281588447654,
+      "std": 0.01169808790326327,
+      "min": 0.927797833935018,
+      "max": 0.9530685920577617
+    },
+    "joint_hard_cons": {
+      "mean": 0.8837545126353792,
+      "std": 0.007826528299162014,
+      "min": 0.8736462093862816,
+      "max": 0.8916967509025271
+    },
+    "joint_mean3": {
+      "mean": 0.8896102917311112,
+      "std": 0.006242974403803783,
+      "min": 0.8826276610017102,
+      "max": 0.8961864648516663
+    },
+    "single_weighted_f1": {
+      "mean": 0.8420642473554775,
+      "std": 0.01602154175558764,
+      "min": 0.8218658105602327,
+      "max": 0.8579118338071428
+    },
+    "single_soft_cons": {
+      "mean": 0.8960288808664261,
+      "std": 0.017388584229302975,
+      "min": 0.8772563176895307,
+      "max": 0.9169675090252708
+    },
+    "single_hard_cons": {
+      "mean": 0.8548736462093863,
+      "std": 0.017200186641980635,
+      "min": 0.8375451263537906,
+      "max": 0.8808664259927798
+    },
+    "single_mean3": {
+      "mean": 0.8643222581437632,
+      "std": 0.014323611748414929,
+      "min": 0.8498679686589075,
+      "max": 0.8852485896083978
+    }
+  },
+  "final_model": {
+    "best_seed": 44,
+    "selection": "highest mean of official joint dev W-F1, SoftCons, HardCons over seeds",
+    "model_dir": "~/dico_runs/dico_track1_reversal/abl_deberta_v3_base_nli_lambda0/final_model",
+    "decoding": "joint",
+    "joint": {
+      "weighted_f1": 0.847404159897959,
+      "soft_cons": 0.9530685920577617,
+      "hard_cons": 0.8880866425992779,
+      "mean3": 0.8961864648516663
+    },
+    "single": {
+      "weighted_f1": 0.8415033396002625,
+      "soft_cons": 0.8772563176895307,
+      "hard_cons": 0.8447653429602888,
+      "mean3": 0.854508333416694
+    },
+    "used_stage2": false
+  },
+  "ensemble": {}
+}

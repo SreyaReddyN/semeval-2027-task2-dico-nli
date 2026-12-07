@@ -1,0 +1,29 @@
+{
+  "backbone": "microsoft/deberta-v3-base",
+  "lr": 2e-05,
+  "stage2": true,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "pairs_per_step": 16,
+  "inputs_per_step": 32,
+  "max_length": 64,
+  "lambda_cons": 1.0,
+  "max_epochs": 10,
+  "patience": 3,
+  "stage2_lr": 5e-06,
+  "stage2_epochs": 6,
+  "stage2_warmup_frac": 0.1,
+  "weight_decay": 0.01,
+  "smoke": false,
+  "amp": "bf16",
+  "gpu": "NVIDIA L4",
+  "torch": "2.9.1+cu129",
+  "transformers": "4.57.1",
+  "selection": "mean of official dev weighted_f1, soft_cons, hard_cons under joint decoding",
+  "train_rows": 3042
+}

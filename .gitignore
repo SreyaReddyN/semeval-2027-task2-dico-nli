@@ -218,3 +218,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project-specific
+SemEval-2027-Task-2-DiCo-NLI/
+dico_runs/
+final_model/*.safetensors
+*.safetensors
+*.bin
+*.pt
+*.pth
+.DS_Store
+.ipynb_checkpoints/

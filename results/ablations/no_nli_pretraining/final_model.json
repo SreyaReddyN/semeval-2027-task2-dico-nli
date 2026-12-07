@@ -1,0 +1,19 @@
+{
+  "best_seed": 43,
+  "selection": "highest mean of official joint dev W-F1, SoftCons, HardCons over seeds",
+  "model_dir": "~/dico_runs/dico_track1_reversal/abl_deberta_v3_base_plain/final_model",
+  "decoding": "joint",
+  "joint": {
+    "weighted_f1": 0.8106668704354442,
+    "soft_cons": 0.9675090252707581,
+    "hard_cons": 0.8844765342960289,
+    "mean3": 0.8875508100007438
+  },
+  "single": {
+    "weighted_f1": 0.8048722657816558,
+    "soft_cons": 0.9314079422382672,
+    "hard_cons": 0.8664259927797834,
+    "mean3": 0.867568733599902
+  },
+  "used_stage2": false
+}
